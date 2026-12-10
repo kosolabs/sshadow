@@ -58,17 +58,10 @@ struct ConnectionConfigEditView: View {
         )
     }
 
-    private var usePrivateKey: Binding<Bool> {
-        Binding<Bool>(
-            get: {
-                if case .privateKey = config.authMethod {
-                    return true
-                }
-                return false
-            },
-            set: {
-                config.authMethod = $0 ? .privateKey : .password
-            }
+    private var authMethod: Binding<ConnectionConfigModel.AuthMethod> {
+        Binding<ConnectionConfigModel.AuthMethod>(
+            get: { config.authMethod },
+            set: { config.authMethod = $0 }
         )
     }
 
@@ -254,10 +247,18 @@ struct ConnectionConfigEditView: View {
                     )
                     .disabled(locked)
                     .accessibilityIdentifier("userField")
-                    Toggle("Use Private Key", isOn: usePrivateKey)
-                        .disabled(locked)
-                        .accessibilityIdentifier("usePrivateKeyToggle")
-                    if usePrivateKey.wrappedValue {
+                    Picker("Method", selection: authMethod) {
+                        Text("Password")
+                            .tag(ConnectionConfigModel.AuthMethod.password)
+                        Text("Private Key")
+                            .tag(ConnectionConfigModel.AuthMethod.privateKey)
+                        Text("None (Tailscale SSH)")
+                            .tag(ConnectionConfigModel.AuthMethod.none)
+                    }
+                    .disabled(locked)
+                    .accessibilityIdentifier("authMethodPicker")
+                    switch config.authMethod {
+                    case .privateKey:
                         LabeledContent("Private Key") {
                             if let url = try? config.privateKeyUrl() {
                                 Text(url.tildePath)
@@ -293,7 +294,7 @@ struct ConnectionConfigEditView: View {
                             prompt: Text("(optional)")
                         )
                         .disabled(locked)
-                    } else {
+                    case .password:
                         SecureField(
                             "Password",
                             text: $passwordText,
@@ -309,6 +310,8 @@ struct ConnectionConfigEditView: View {
                             }
                             validate()
                         }
+                    case .none:
+                        EmptyView()
                     }
                 }
                 IgnoreFilesSection(

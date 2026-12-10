@@ -33,6 +33,13 @@ struct ConnectionConfigModelTests {
         #expect(model.sshCommand == "ssh \(NSUserName())@example.com")
     }
 
+    @Test func noAuthenticationNeedsNoCredentials() throws {
+        let model = ConnectionConfigModel(host: "example.com", authMethod: .none)
+        model.trustHostKey(unrelatedHostKey)
+        let config = try ConnectionConfig(from: model, settings: SettingsModel())
+        #expect(config.authMethod == .none)
+    }
+
     @Test func unsetIgnoreFilenamesUseTheDefault() throws {
         let model = ConnectionConfigModel(host: "example.com")
         model.trustHostKey(unrelatedHostKey)

@@ -10,6 +10,7 @@ public class ConnectionConfigModel: CustomStringConvertible {
     public enum AuthMethod: Codable, CustomStringConvertible, Sendable {
         case password
         case privateKey
+        case none
 
         public var description: String {
             switch self {
@@ -17,6 +18,8 @@ public class ConnectionConfigModel: CustomStringConvertible {
                 return ".password"
             case .privateKey:
                 return ".privateKey"
+            case .none:
+                return ".none"
             }
         }
     }
@@ -427,6 +430,8 @@ public class ConnectionConfigModel: CustomStringConvertible {
                 contents: contents,
                 passphrase: passphrase
             )
+        case .none:
+            return .none
         }
     }
 }
