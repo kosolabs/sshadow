@@ -73,3 +73,40 @@ class ItemModel {
         children.first(where: { $0.name == named })
     }
 }
+
+extension ItemModel {
+    convenience init(from sshItem: SSHItem) {
+        self.init(
+            name: sshItem.name,
+            kind: sshItem.kind,
+            size: sshItem.size,
+            flags: sshItem.flags,
+            accessTime: sshItem.accessTime?.truncate(),
+            modifyTime: sshItem.modifyTime?.truncate(),
+            createTime: sshItem.createTime?.truncate()
+        )
+    }
+
+    func update(from sshItem: SSHItem) {
+        let modifyTime = sshItem.modifyTime?.truncate()
+        if size != sshItem.size || self.modifyTime != modifyTime {
+            revision += 1
+        }
+        set(\.kind, to: sshItem.kind)
+        set(\.size, to: sshItem.size)
+        set(\.flags, to: sshItem.flags)
+        set(\.accessTime, to: sshItem.accessTime?.truncate())
+        set(\.modifyTime, to: modifyTime)
+        set(\.createTime, to: sshItem.createTime?.truncate())
+    }
+
+    // SwiftData saves a row on any assignment, even of an equal value.
+    private func set<Value: Equatable>(
+        _ keyPath: ReferenceWritableKeyPath<ItemModel, Value>,
+        to value: Value
+    ) {
+        if self[keyPath: keyPath] != value {
+            self[keyPath: keyPath] = value
+        }
+    }
+}

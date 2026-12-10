@@ -137,7 +137,13 @@ actor DomainDB {
     }
 
     func remove(_ id: NSFileProviderItemIdentifier) throws {
-        try modelContext.delete(model(for: id))
+        try remove([id])
+    }
+
+    func remove(_ ids: [NSFileProviderItemIdentifier]) throws {
+        for item in try ids.map(model) {
+            modelContext.delete(item)
+        }
         try modelContext.save()
     }
 
@@ -208,18 +214,52 @@ actor DomainDB {
         modifyTime: Date? = nil,
         createTime: Date? = nil
     ) throws -> Item {
-        try Item(
-            from: upsert(
-                parent: model(for: parentId),
-                name: name,
-                kind: kind,
-                size: size,
-                flags: flags,
-                accessTime: accessTime?.truncate(),
-                modifyTime: modifyTime?.truncate(),
-                createTime: createTime?.truncate()
-            )
+        let sshItem = SSHItem(
+            name: name,
+            kind: kind,
+            size: size,
+            flags: flags,
+            accessTime: accessTime,
+            modifyTime: modifyTime,
+            createTime: createTime
         )
+        return try upsert(parentId: parentId, sshItems: [sshItem])[0]
+    }
+
+    /// Returns the stored items in the order of `sshItems`.
+    @discardableResult
+    func upsert(
+        parentId: NSFileProviderItemIdentifier,
+        sshItems: [SSHItem]
+    ) throws -> [Item] {
+        let parent = try model(for: parentId)
+        var children = Dictionary(
+            parent.children.map { ($0.name, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var added: [ItemModel] = []
+
+        let models = sshItems.map { sshItem in
+            if let child = children[sshItem.name] {
+                child.update(from: sshItem)
+                return child
+            }
+            let child = ItemModel(from: sshItem)
+            modelContext.insert(child)
+            children[sshItem.name] = child
+            added.append(child)
+            return child
+        }
+
+        // Setting `parent` on each child instead rewrites the whole
+        // relationship every time, which is quadratic in the folder's size.
+        if !added.isEmpty {
+            parent.children.append(contentsOf: added)
+        }
+        if modelContext.hasChanges {
+            try modelContext.save()
+        }
+        return models.map { Item(from: $0) }
     }
 
     private func model(
@@ -235,37 +275,6 @@ actor DomainDB {
             return model
         }
         throw CoreError.itemNotFound(id)
-    }
-
-    @discardableResult
-    private func upsert(
-        parent: ItemModel,
-        name: String,
-        kind: Item.Kind,
-        size: UInt64? = nil,
-        flags: Item.Flags? = nil,
-        accessTime: Date? = nil,
-        modifyTime: Date? = nil,
-        createTime: Date? = nil
-    ) throws -> ItemModel {
-        let item: ItemModel
-        if let child = parent.child(named: name) {
-            item = child
-            if child.size != size || child.modifyTime != modifyTime {
-                item.revision += 1
-            }
-        } else {
-            item = ItemModel(parent: parent, name: name)
-            modelContext.insert(item)
-        }
-        item.kind = kind
-        item.size = size
-        item.flags = flags
-        item.accessTime = accessTime?.truncate()
-        item.modifyTime = modifyTime?.truncate()
-        item.createTime = createTime?.truncate()
-        try modelContext.save()
-        return item
     }
 
     @discardableResult
