@@ -13,7 +13,7 @@ SSHadow is available on the [Mac App Store](https://apps.apple.com/app/sshadow/i
 ## Features
 
 - Multiple connections, each mapping a remote path on an SSH server to a Finder location.
-- Password and private key (with optional passphrase) authentication.
+- Password, private key (with optional passphrase), and Tailscale SSH authentication.
 - Credentials stored in the macOS Keychain.
 - Server host keys are trusted on first connect, and a changed key blocks the connection until you review it.
 - Automatic reconnects with exponential backoff when a connection drops.
