@@ -334,6 +334,8 @@ package actor SessionSupervisor {
             do {
                 try await open(config: config)
                 break
+            } catch .cancelled {
+                break
             } catch let error where !error.isRetryable {
                 log.error(
                     "Reconnection to \(config.name) failed",

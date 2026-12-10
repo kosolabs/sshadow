@@ -165,6 +165,8 @@ private actor SpySessionProvider {
         callCount += 1
         capturedHandler = handler
         capturedConfig = config
+        let fails = failuresRemaining > 0
+        let session = fails ? nil : try await base(config, handler)
         if let gateFromCall, callCount >= gateFromCall {
             isGated = true
             gatedWaiter?.resume()
@@ -172,11 +174,11 @@ private actor SpySessionProvider {
             await withCheckedContinuation { gate = $0 }
             isGated = false
         }
-        if failuresRemaining > 0 {
+        guard let session else {
             failuresRemaining -= 1
             throw failureError
         }
-        return try await base(config, handler)
+        return session
     }
 }
 
@@ -712,6 +714,52 @@ struct SessionSupervisorTests {
         #expect(await ext.calls == [.resume, .retryUnreachable, .suspend, .resume, .suspend])
         #expect(await provider.callCount == 2)
         #expect(spy.statuses.last == .offline(.paused))
+    }
+
+    @Test func pauseStopsAReconnectTheServerNeverAnswers() async throws {
+        let silent = try SilentListener()
+        defer { silent.close() }
+        let sandbox = TestSandbox()
+        let supervisor = try await SessionSupervisor(
+            domain: sandbox.domain,
+            openSession: sandbox.sessionProvider(),
+            xpc: SpyXPCBroker(),
+            ext: SpyExtensionController(),
+            events: sandbox.events,
+            onStatusChange: { _ in }
+        )
+        let config = ConnectionConfig(
+            id: sandbox.id,
+            name: sandbox.name,
+            host: "127.0.0.1",
+            port: silent.port,
+            user: sandbox.user,
+            path: "",
+            authMethod: .none,
+            ignoreFilenames: [],
+            hostKey: unrelatedHostKey,
+            poll: nil,
+            connectTimeout: .seconds(60),
+            maxReconnectDelay: .seconds(60)
+        )
+        await supervisor.reconnect(config: config)
+        try await Task.sleep(for: .milliseconds(200))
+
+        let start = ContinuousClock.now
+        await supervisor.pause()
+
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(await supervisor.status == .offline(.paused))
+        await expect(eventually: { @MainActor in
+            sandbox.eventStore.savedEvents.contains {
+                $0.message.hasPrefix("Paused connection")
+            }
+        })
+        #expect(
+            await !sandbox.eventStore.savedEvents.contains {
+                $0.message.hasPrefix("Reconnecting")
+            }
+        )
     }
 
     @Test func pauseWhileReconnectingBetweenAttemptsGoesOffline() async throws {

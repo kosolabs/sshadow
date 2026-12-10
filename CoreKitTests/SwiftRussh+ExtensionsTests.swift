@@ -406,7 +406,7 @@ private let unauthorizedKey = """
 }
 
 // Accepts TCP connections into its backlog but never speaks SSH.
-private struct SilentListener {
+struct SilentListener {
     let port: UInt16
     private let fd: Int32
 

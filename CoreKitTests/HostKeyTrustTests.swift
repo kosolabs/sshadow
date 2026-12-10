@@ -136,3 +136,28 @@ private func trustNotice(for name: String) -> Event? {
         $0.source?.name == name && $0.message == "Trusted host key for \(name)"
     }
 }
+
+@MainActor
+struct HostKeyCheckCancellationTests {
+    @Test func disablingStopsAnUnansweredHostKeyCheck() async throws {
+        let silent = try SilentListener()
+        defer { silent.close() }
+        let model = ConnectionConfigModel(
+            host: "127.0.0.1",
+            port: silent.port,
+            authMethod: .none
+        )
+        let enabling = Task { await model.enable() }
+        await expect(eventually: {
+            Connections.shared.status(for: model.id) == .connecting
+        })
+
+        await model.disable()
+
+        let start = ContinuousClock.now
+        await enabling.value
+        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(Connections.shared.status(for: model.id) == .offline(.disabled))
+        #expect(!model.enabled)
+    }
+}

@@ -21,6 +21,10 @@ public enum ConnectionError: Message, Error {
             self = connectionError
             return
         }
+        if error is CancellationError {
+            self = .cancelled
+            return
+        }
         if let sshError = error as? SSHError {
             switch sshError {
             case .connectionFailed(.unknownHost, _):
