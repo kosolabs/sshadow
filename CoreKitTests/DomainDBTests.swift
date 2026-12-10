@@ -498,6 +498,48 @@ struct DomainDBTests {
         #expect(secondRow.name == "b.txt")
     }
 
+    @Test func upsertListingUpdatesExistingAndAddsNewInOrder() async throws {
+        let parent = try await db.upsert(name: "parent", kind: .folder)
+        let existing = try await db.upsert(
+            parentId: parent.id,
+            name: "b.txt",
+            kind: .file,
+            size: 1
+        )
+
+        let items = try await db.upsert(
+            parentId: parent.id,
+            sshItems: ["a.txt", "b.txt", "c.txt"].map {
+                SSHItem(
+                    name: $0,
+                    kind: .file,
+                    size: 2,
+                    flags: .rw,
+                    accessTime: nil,
+                    modifyTime: nil,
+                    createTime: nil
+                )
+            }
+        )
+
+        #expect(items.map(\.name) == ["a.txt", "b.txt", "c.txt"])
+        #expect(items.map(\.revision) == [0, 1, 0])
+        #expect(items[1].id == existing.id)
+        let children = try await db.children(of: parent.id)
+        #expect(Set(children) == Set(items))
+    }
+
+    @Test func removeListWithUnknownIdRemovesNothing() async throws {
+        let item = try await db.upsert(name: "file.txt", kind: .file)
+        let unknownId = NSFileProviderItemIdentifier(UUID().uuidString)
+
+        await #expect(throws: CoreError.itemNotFound(unknownId)) {
+            try await db.remove([item.id, unknownId])
+        }
+
+        #expect(try await db.exists(id: item.id))
+    }
+
     @Test func concurrentOpensDoNotCrash() async throws {
         try await withThrowingTaskGroup(of: Void.self) { group in
             for _ in 0..<64 {

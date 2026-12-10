@@ -1479,6 +1479,34 @@ struct SessionTests {
             #expect(deletedIds == [fileId])
         }
 
+        @Test func reconcileMixedChangesInOneFolder() async throws {
+            let sandbox = TestSandbox()
+            for name in ["same", "edited", "deleted"] {
+                try sandbox.createFile(at: "dir/\(name)", modifyDate: start)
+            }
+            try sandbox.createFolder(at: "dir/replaced", modifyDate: start)
+            try sandbox.touch("dir", modifyDate: start)
+            let session = try await sandbox.getSession()
+
+            let editedId = try await session.id(of: "dir/edited")
+            let deletedId = try await session.id(of: "dir/deleted")
+            let replacedId = try await session.id(of: "dir/replaced")
+            try sandbox.touch("dir/edited", modifyDate: end)
+            try sandbox.removeItem(at: "dir/deleted")
+            try sandbox.removeItem(at: "dir/replaced")
+            try sandbox.createFile(at: "dir/replaced", modifyDate: end)
+            try sandbox.createFile(at: "dir/added", modifyDate: end)
+            try sandbox.touch("dir", modifyDate: start)
+            let changes = try await session.reconcileAll()
+
+            let (updates, deletedIds) = changes.split()
+            #expect(
+                updates.map(\.name).sorted() == ["added", "edited", "replaced"]
+            )
+            #expect(updates.first { $0.name == "edited" }?.id == editedId)
+            #expect(Set(deletedIds) == [deletedId, replacedId])
+        }
+
         @Test func reconcileSymlinkCreated() async throws {
             let sandbox = TestSandbox()
             try sandbox.createFile(at: "dir/target.txt", modifyDate: start)

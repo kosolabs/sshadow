@@ -269,8 +269,9 @@ extension Session {
 
     private func enumerate(itemId: NSFileProviderItemIdentifier) async throws {
         await logger.info("Enumerating \(ref(for: itemId))")
-        for sshItem in try await entries(of: itemId) {
-            try await upsert(parentId: itemId, sshItem: sshItem)
+        let sshItems = try await entries(of: itemId)
+        try await db.upsert(parentId: itemId, sshItems: sshItems)
+        for sshItem in sshItems {
             logger.info("Enumerate new: \(sshItem)")
         }
         try await db.markEnumerated(itemId)
@@ -438,7 +439,11 @@ extension Session {
             in: parentId,
             from: attrs
         )
-        return try await reconcile(dbItem, against: sshItem, parentId: parentId)
+        return try await reconcile(
+            [dbItem.name: dbItem],
+            against: [sshItem],
+            parentId: parentId
+        )
     }
 
     private func reconcile(folder: Item) async throws -> ([Change], [Item]) {
@@ -456,17 +461,16 @@ extension Session {
             sshItems[sshItem.name] = sshItem
         }
 
-        for (name, sshItem) in sshItems {
-            let dbItem = dbItems[name]
-            changes.append(
-                contentsOf: try await reconcile(
-                    dbItem,
-                    against: sshItem,
-                    parentId: folder.id
-                )
+        changes.append(
+            contentsOf: try await reconcile(
+                dbItems,
+                against: Array(sshItems.values),
+                parentId: folder.id
             )
+        )
 
-            if let dbItem,
+        for (name, sshItem) in sshItems {
+            if let dbItem = dbItems[name],
                 dbItem.kind == sshItem.kind,
                 dbItem.kind == .folder,
                 dbItem.enumeratedAt != nil
@@ -476,6 +480,7 @@ extension Session {
         }
 
         let dir = try await db.path(for: folder.id)
+        var deleted: [Item] = []
         for (name, dbItem) in dbItems where sshItems[name] == nil {
             if let rule = ignores.rule(
                 ignoring: dbItem.name,
@@ -488,49 +493,65 @@ extension Session {
                 continue
             }
             logger.info("Reconcile deleted: \(dbItem)")
-            await log.info("Removed \(ref(for: dbItem.id).display)")
-            try await db.remove(dbItem.id)
-            await cache.invalidate(dbItem.id)
-            changes.append(.delete(itemId: dbItem.rawId))
+            deleted.append(dbItem)
         }
+        changes.append(contentsOf: try await remove(deleted))
 
         return (changes, remainder)
     }
 
     private func reconcile(
-        _ dbItem: Item?,
-        against sshItem: SSHItem,
+        _ dbItems: [String: Item],
+        against sshItems: [SSHItem],
         parentId: NSFileProviderItemIdentifier
     ) async throws -> [Change] {
-        var changes: [Change] = []
-
-        if let dbItem, dbItem.kind != sshItem.kind {
-            logger.info("Reconcile replaced: \(dbItem) -> \(sshItem)")
-            await log.info("Removed \(ref(for: dbItem.id).display)")
-            try await db.remove(dbItem.id)
-            await cache.invalidate(dbItem.id)
-            changes.append(.delete(itemId: dbItem.rawId))
-        }
-
-        let newItem = try await upsert(parentId: parentId, sshItem: sshItem)
-
-        guard let dbItem, dbItem.kind == sshItem.kind else {
-            logger.info("Reconcile new: \(sshItem)")
-            await log.info("Added \(ref(for: newItem.id).display)")
-            changes.append(.update(item: newItem))
-            return changes
-        }
-
-        if changed(dbItem, versus: sshItem) {
-            logger.info("Reconcile changed: \(dbItem) -> \(sshItem)")
-            await log.info("Changed \(ref(for: newItem.id).display)")
-            if dbItem.kind == .file {
-                await cache.invalidate(dbItem.id)
+        var replaced: [Item] = []
+        for sshItem in sshItems {
+            if let dbItem = dbItems[sshItem.name], dbItem.kind != sshItem.kind {
+                logger.info("Reconcile replaced: \(dbItem) -> \(sshItem)")
+                replaced.append(dbItem)
             }
-            changes.append(.update(item: newItem))
+        }
+        var changes = try await remove(replaced)
+
+        let newItems = try await db.upsert(
+            parentId: parentId,
+            sshItems: sshItems
+        )
+
+        for (sshItem, newItem) in zip(sshItems, newItems) {
+            guard let dbItem = dbItems[sshItem.name],
+                dbItem.kind == sshItem.kind
+            else {
+                logger.info("Reconcile new: \(sshItem)")
+                await log.info("Added \(ref(for: newItem.id).display)")
+                changes.append(.update(item: newItem))
+                continue
+            }
+
+            if changed(dbItem, versus: sshItem) {
+                logger.info("Reconcile changed: \(dbItem) -> \(sshItem)")
+                await log.info("Changed \(ref(for: newItem.id).display)")
+                if dbItem.kind == .file {
+                    await cache.invalidate(dbItem.id)
+                }
+                changes.append(.update(item: newItem))
+            }
         }
 
         return changes
+    }
+
+    private func remove(_ dbItems: [Item]) async throws -> [Change] {
+        guard !dbItems.isEmpty else { return [] }
+        for dbItem in dbItems {
+            await log.info("Removed \(ref(for: dbItem.id).display)")
+        }
+        try await db.remove(dbItems.map(\.id))
+        for dbItem in dbItems {
+            await cache.invalidate(dbItem.id)
+        }
+        return dbItems.map { .delete(itemId: $0.rawId) }
     }
 
     private func changed(_ dbItem: Item, versus sshItem: SSHItem) -> Bool {
