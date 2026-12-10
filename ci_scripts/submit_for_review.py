@@ -9,6 +9,9 @@ Waits for Xcode Cloud's build of the tag to finish processing, points the
 editable macOS App Store version at it, and submits it. Any submission that is
 still open is cancelled first, so the newest release always wins.
 
+The App Store's "What's New" text is the description typed when squash-merging
+the release PR, or a generic line if it was left alone.
+
 Environment:
   TAG                                   Release tag, e.g. v1.5.2
   APP_STORE_CONNECT_API_*               An App Manager key; see app_store_connect.py
@@ -16,6 +19,7 @@ Environment:
 """
 
 import os
+import subprocess
 import sys
 import time
 
@@ -41,9 +45,7 @@ def main():
     build_id = wait_for_build(api, version)
     cancel_open_submissions(api)
     version_id = prepare_version(api, version, build_id)
-    set_release_notes(
-        api, version_id, f"Bug fixes and improvements. Full release notes: {release_url}"
-    )
+    set_release_notes(api, version_id, f"{whats_new(tag)}\n\nFull release notes: {release_url}")
     submit(api, version_id)
     print(f"✅ Submitted {version} for review")
 
@@ -124,7 +126,16 @@ def prepare_version(api: AppStoreConnect, version: str, build_id: str) -> str:
     )["id"]
 
 
+def whats_new(tag: str) -> str:
+    message = subprocess.check_output(["git", "log", "-1", "--format=%b", tag], text=True)
+    lines = [
+        line for line in message.splitlines() if not line.lower().startswith("co-authored-by:")
+    ]
+    return "\n".join(lines).strip() or "Bug fixes and improvements."
+
+
 def set_release_notes(api: AppStoreConnect, version_id: str, notes: str):
+    print(f"What's New:\n{notes}")
     for localization in api.get(f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations"):
         api.patch(
             f"/v1/appStoreVersionLocalizations/{localization['id']}",
