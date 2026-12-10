@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/kosolabs/swift-russh.git",
       "state" : {
-        "revision" : "d59061caa7b30c8a09a162ec13b30bcf24ba6f9e",
-        "version" : "0.9.0"
+        "revision" : "e6717af252bdcceed9ed076c1c37d38bd6bb92a8",
+        "version" : "0.9.1"
       }
     }
   ],

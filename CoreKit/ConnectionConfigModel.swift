@@ -140,13 +140,7 @@ public class ConnectionConfigModel: CustomStringConvertible {
             let settings = try globalSettings()
             try validate(settings: settings)
             if effectiveHostKey == nil {
-                await Connections.shared.beginHostKeyCheck(id: id)
-                do {
-                    try await resolveHostKey()
-                } catch {
-                    await Connections.shared.failHostKeyCheck(id: id, error: error)
-                    throw error
-                }
+                try await resolveHostKey()
             }
             do {
                 let config = try ConnectionConfig(from: self, settings: settings)
@@ -315,11 +309,14 @@ public class ConnectionConfigModel: CustomStringConvertible {
     func resolveHostKey() async throws(ConnectionError) {
         let socket = socket
         do {
-            let key = try await SSHClient.serverHostKey(
-                host: host,
-                port: effectivePort
-            )
+            let key = try await Connections.shared.checkHostKey(id: id) {
+                [host, port = effectivePort]
+                () async throws(ConnectionError) in
+                try await SSHClient.serverHostKey(host: host, port: port)
+            }
             trust(key, for: socket)
+        } catch .cancelled {
+            throw .cancelled
         } catch {
             eventLog.error(
                 "Failed to connect to \(displayName)",
