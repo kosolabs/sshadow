@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/kosolabs/sshadow/compare/v1.6.0...v1.6.1) (2026-12-10)
+
+
+### Performance Improvements
+
+* write folder listings to the database in one batch ([#535](https://github.com/kosolabs/sshadow/issues/535)) ([b381d8e](https://github.com/kosolabs/sshadow/commit/b381d8ea0368d940b7ccd08ceb23f1e2ef6bc34c))
+
 ## [1.6.0](https://github.com/kosolabs/sshadow/compare/v1.5.1...v1.6.0) (2026-11-28)
 
 
