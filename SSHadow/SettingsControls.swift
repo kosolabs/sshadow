@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DurationPicker: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var seconds: Int?
     let defaultValue: Duration
     let choices: [Int]

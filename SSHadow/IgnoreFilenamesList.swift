@@ -56,7 +56,7 @@ struct IgnoreFilenamesList: View {
     @ViewBuilder
     private func row(at index: Int) -> some View {
         if editing == index {
-            TextField("File Name", text: $draft, prompt: Text(".gitignore"))
+            TextField("File Name", text: $draft, prompt: Text(verbatim: ".gitignore"))
                 .labelsHidden()
                 .focused($focused)
                 .onAppear { focused = true }
@@ -80,7 +80,7 @@ struct IgnoreFilenamesList: View {
     }
 
     private func barButton(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -152,7 +152,7 @@ struct IgnoreFilenamesList: View {
 struct IgnoreFilesSection<Notes: View>: View {
     @Binding var customizes: Bool
     @Binding var filenames: [String]
-    let inheritedNote: String
+    let inheritedNote: LocalizedStringKey
     let error: ConnectionConfig.ValidationError?
     @ViewBuilder let notes: Notes
 
@@ -187,7 +187,7 @@ extension IgnoreFilesSection where Notes == EmptyView {
     init(
         customizes: Binding<Bool>,
         filenames: Binding<[String]>,
-        inheritedNote: String,
+        inheritedNote: LocalizedStringKey,
         error: ConnectionConfig.ValidationError?
     ) {
         self.init(

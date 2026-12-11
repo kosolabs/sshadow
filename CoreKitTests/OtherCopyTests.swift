@@ -86,9 +86,12 @@ struct OtherCopyTests {
 
         let fix = UnreachableFix(otherExtension: appex, home: home)
 
-        #expect(fix.otherCopy == "The copy at ~/Downloads/SSHadow.app")
         #expect(
-            fix.otherApp == URL(filePath: "/Users/me/Downloads/SSHadow.app")
+            fix.otherCopy
+                == .installed(
+                    app: URL(filePath: "/Users/me/Downloads/SSHadow.app"),
+                    location: "~/Downloads/SSHadow.app"
+                )
         )
         #expect(
             fix.command
@@ -107,8 +110,7 @@ struct OtherCopyTests {
             home: home
         )
 
-        #expect(fix.otherCopy == "A copy opened from Downloads or a disk image")
-        #expect(fix.otherApp == nil)
+        #expect(fix.otherCopy == .translocated)
         #expect(
             fix.command.contains(
                 "-u \(translocated.path(percentEncoded: false))"
@@ -139,7 +141,6 @@ struct OtherCopyTests {
         let fix = UnreachableFix(otherExtension: nil, home: home)
 
         #expect(fix.otherCopy == nil)
-        #expect(fix.otherApp == nil)
         #expect(fix.command == "killall fileproviderd")
     }
 }

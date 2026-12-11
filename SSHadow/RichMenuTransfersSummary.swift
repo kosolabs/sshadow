@@ -56,25 +56,17 @@ struct RichMenuTransfersSummary: View {
         let downloadCount = transfers.activeDownloads.count
 
         if uploadCount == 0 && downloadCount == 0 {
-            return "No active transfers"
+            return String(localized: "No active transfers")
         }
 
         var parts: [String] = []
         if uploadCount > 0 {
-            parts.append(
-                "Uploading \(uploadCount) \(format(items: uploadCount))"
-            )
+            parts.append(String(localized: "Uploading \(uploadCount) items"))
         }
         if downloadCount > 0 {
-            parts.append(
-                "Downloading \(downloadCount) \(format(items: downloadCount))"
-            )
+            parts.append(String(localized: "Downloading \(downloadCount) items"))
         }
         return parts.joined(separator: ", ")
-    }
-
-    private func format(items: Int) -> String {
-        return "item\(items == 1 ? "" : "s")"
     }
 
     private var subtitle: String {
@@ -95,10 +87,10 @@ struct RichMenuTransfersSummary: View {
             parts.append("↓ \(downloadThroughput)")
         }
         if finishedCount > 0 {
-            parts.append("\(finishedCount) finished")
+            parts.append(String(localized: "\(finishedCount) finished"))
         }
         if cancelledCount > 0 {
-            parts.append("\(cancelledCount) cancelled")
+            parts.append(String(localized: "\(cancelledCount) cancelled"))
         }
         return parts.joined(separator: " — ")
     }
@@ -108,6 +100,6 @@ struct RichMenuTransfersSummary: View {
             fromByteCount: Int64(throughput),
             countStyle: .file
         )
-        return "\(rate)/s"
+        return String(localized: "\(rate)/s")
     }
 }

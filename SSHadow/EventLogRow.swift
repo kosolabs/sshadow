@@ -42,7 +42,7 @@ struct EventLogRow: View {
                     )
                     .monospacedDigit()
 
-                    Text(event.category.label)
+                    Text(event.category.title)
 
                     if let detail = event.detail {
                         Text(detail)

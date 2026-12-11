@@ -1,0 +1,579 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "“%@” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected." : {
+
+    },
+    "(optional)" : {
+
+    },
+    "%@ (Default)" : {
+
+    },
+    "%@. Reconnecting in %llds…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. Reconnecting in %2$llds…"
+          }
+        }
+      }
+    },
+    "%@. Reconnecting…" : {
+
+    },
+    "%@/s" : {
+
+    },
+    "%lld cancelled" : {
+
+    },
+    "%lld events" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld event"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld events"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld finished" : {
+
+    },
+    "%lld." : {
+
+    },
+    "22 (default)" : {
+
+    },
+    "A copy opened from Downloads or a disk image is syncing your folders instead of this one, so SSHadow can't sync them." : {
+
+    },
+    "About SSHadow" : {
+
+    },
+    "Add Connection" : {
+
+    },
+    "Add Ignore File" : {
+
+    },
+    "Add Your First Connection" : {
+
+    },
+    "Advanced" : {
+
+    },
+    "Allow SSHadow in Login Items to finish turning this on." : {
+
+    },
+    "Authentication" : {
+
+    },
+    "Authentication failed" : {
+
+    },
+    "Build %@" : {
+
+    },
+    "Can't Connect" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Cancel Connection" : {
+
+    },
+    "Cancelled" : {
+
+    },
+    "Categories" : {
+
+    },
+    "Change the filter to show more events." : {
+
+    },
+    "Changes apply the next time a connection starts. To apply them now, turn the connection off and on again in Connections." : {
+
+    },
+    "Changes made on the server appear when you choose Check for Remote Changes in the menu bar." : {
+
+    },
+    "Check for Remote Changes" : {
+
+    },
+    "Check for Remote Changes is set to Manually in General, so SSHadow doesn't check on its own." : {
+
+    },
+    "Check Open Folders Every" : {
+
+    },
+    "Choose which events to show" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear private key selection" : {
+
+    },
+    "Clear Status" : {
+
+    },
+    "Clear the event log" : {
+
+    },
+    "Click Enable in Finder" : {
+
+    },
+    "Connected" : {
+
+    },
+    "Connecting…" : {
+
+    },
+    "Connection" : {
+
+    },
+    "Connection lost" : {
+
+    },
+    "Connection refused" : {
+
+    },
+    "Connection timed out" : {
+
+    },
+    "Connection Timeout" : {
+
+    },
+    "Connections" : {
+
+    },
+    "Connections use these unless they customize their own." : {
+
+    },
+    "Connections…" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy all events shown to the clipboard" : {
+
+    },
+    "Copy Command" : {
+
+    },
+    "Copy Path" : {
+
+    },
+    "Copy SSH Command" : {
+
+    },
+    "Copy the selected events to the clipboard" : {
+
+    },
+    "Customize Ignore Files" : {
+
+    },
+    "Deselect all events" : {
+
+    },
+    "Diagnostic" : {
+
+    },
+    "Disable / pause this connection to edit its settings." : {
+
+    },
+    "Disabled" : {
+
+    },
+    "Disconnecting…" : {
+
+    },
+    "Display Name" : {
+
+    },
+    "Downloading %lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Downloading %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Edit" : {
+
+    },
+    "Edit Connection" : {
+
+    },
+    "Edit Connection…" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Error" : {
+
+    },
+    "Event Log" : {
+
+    },
+    "Events will appear here as they happen." : {
+
+    },
+    "Every %@" : {
+
+    },
+    "Every %@ (Default)" : {
+
+    },
+    "File" : {
+
+    },
+    "File Name" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Folders open in Finder are checked more often than the rest. Checks pause once the Mac has had no keyboard or mouse activity for the time shown, and resume when you return." : {
+
+    },
+    "General" : {
+
+    },
+    "Host key changed" : {
+
+    },
+    "Host unreachable" : {
+
+    },
+    "Hostname" : {
+
+    },
+    "Hostname is required." : {
+
+    },
+    "How often SSHadow looks for changes made on the server. Folders open in Finder are checked more often." : {
+
+    },
+    "How to Fix…" : {
+
+    },
+    "If you don't need the other copy, move it to the Trash." : {
+
+    },
+    "Ignore file names can't be empty or contain slashes." : {
+
+    },
+    "Ignore Files" : {
+
+    },
+    "Info" : {
+
+    },
+    "Invalid private key" : {
+
+    },
+    "Levels" : {
+
+    },
+    "macOS didn't let SSHadow reach the part of it that syncs your files." : {
+
+    },
+    "Made with %@ by Koso Labs" : {
+
+    },
+    "Manually" : {
+
+    },
+    "Maximum Reconnect Delay" : {
+
+    },
+    "Method" : {
+
+    },
+    "Mount a remote directory over SSH in Finder." : {
+
+    },
+    "New Connection" : {
+
+    },
+    "Newest %lld of %lld events" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Newest %1$lld of %2$lld events"
+          }
+        }
+      }
+    },
+    "No active transfers" : {
+
+    },
+    "No Connections" : {
+
+    },
+    "No Events" : {
+
+    },
+    "No hostname" : {
+
+    },
+    "No Matching Events" : {
+
+    },
+    "None (Tailscale SSH)" : {
+
+    },
+    "Nothing will be ignored." : {
+
+    },
+    "Notice" : {
+
+    },
+    "Open at Login" : {
+
+    },
+    "Open Login Items…" : {
+
+    },
+    "Other: %@" : {
+
+    },
+    "Passphrase" : {
+
+    },
+    "Password" : {
+
+    },
+    "Password is required." : {
+
+    },
+    "Pause" : {
+
+    },
+    "Pause Connection" : {
+
+    },
+    "Pause Open Folder Checks After" : {
+
+    },
+    "Pause Remote Change Checks After" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Port" : {
+
+    },
+    "Private Key" : {
+
+    },
+    "Private key is invalid or the passphrase is incorrect." : {
+
+    },
+    "Private key is required." : {
+
+    },
+    "Quit SSHadow" : {
+
+    },
+    "Reconnect" : {
+
+    },
+    "Remote Path" : {
+
+    },
+    "Remote path does not exist" : {
+
+    },
+    "Remote path is not a directory" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove Connection" : {
+
+    },
+    "Remove Connection?" : {
+
+    },
+    "Remove Ignore File" : {
+
+    },
+    "Report an Issue" : {
+
+    },
+    "Required" : {
+
+    },
+    "Resume Connection" : {
+
+    },
+    "Resume the connection from the SSHadow menu." : {
+
+    },
+    "Run this command in Terminal:" : {
+
+    },
+    "Search" : {
+
+    },
+    "Select a Connection" : {
+
+    },
+    "Select All" : {
+
+    },
+    "Select all events shown" : {
+
+    },
+    "Select None" : {
+
+    },
+    "Select Private Key…" : {
+
+    },
+    "Settings…" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "SSHadow can't connect to its extension" : {
+
+    },
+    "SSHadow Can't Connect to Its Extension" : {
+
+    },
+    "SSHadow will look for these files in every folder and ignore items matching their patterns. When files disagree, the one lower in the list wins. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
+
+    },
+    "SSHadow will look for this file in every folder and ignore items matching its patterns. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
+
+    },
+    "Status" : {
+
+    },
+    "Sync" : {
+
+    },
+    "The copy at %@ is syncing your folders instead of this one, so SSHadow can't sync them." : {
+
+    },
+    "The selected file isn't a readable private key." : {
+
+    },
+    "The server at %@ identified itself with a different key than before. This happens when the server is reinstalled or its keys are regenerated, but it can also mean someone is intercepting the connection. Only trust the new key if you expected this change.\n\nNew key fingerprint:\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The server at %1$@ identified itself with a different key than before. This happens when the server is reinstalled or its keys are regenerated, but it can also mean someone is intercepting the connection. Only trust the new key if you expected this change.\n\nNew key fingerprint:\n%2$@"
+          }
+        }
+      }
+    },
+    "The server's host key hasn't been checked yet." : {
+
+    },
+    "The timeout is how long SSHadow waits for a server to respond, both when connecting and before treating an unresponsive connection as lost. After a connection drops, SSHadow retries with growing delays, up to the maximum." : {
+
+    },
+    "These are SSHadow's defaults." : {
+
+    },
+    "These are the defaults from Settings." : {
+
+    },
+    "This private key requires a passphrase." : {
+
+    },
+    "This restarts the part of macOS that syncs files, which briefly interrupts apps like iCloud Drive." : {
+
+    },
+    "Transfers" : {
+
+    },
+    "Trust and Reconnect" : {
+
+    },
+    "Trust New Key…" : {
+
+    },
+    "Trust the New Host Key?" : {
+
+    },
+    "Unknown host" : {
+
+    },
+    "Uploading %lld items" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Uploading %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Username" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "Warning" : {
+
+    }
+  },
+  "version" : "1.0"
+}

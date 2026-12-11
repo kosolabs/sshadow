@@ -61,7 +61,7 @@ struct ConnectionConfigListView: View {
             Button("Cancel", role: .cancel) {}
         } message: { config in
             Text(
-                "“\(config.displayName)” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected."
+                "“\(config.localizedDisplayName)” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected."
             )
         }
     }

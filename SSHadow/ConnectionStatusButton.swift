@@ -2,7 +2,7 @@ import CoreKit
 import SwiftUI
 
 struct ConnectionStatusAction {
-    let title: String
+    let title: LocalizedStringResource
     let systemImage: String
     let perform: () async -> Void
 
@@ -59,7 +59,7 @@ private struct HoverActionIcon: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(action.title)
+        .help(Text(action.title))
         .frame(width: 20, alignment: .center)
     }
 }

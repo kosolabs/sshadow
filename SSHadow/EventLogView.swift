@@ -63,11 +63,10 @@ private struct EventLogList: View {
         )
     }
 
-    private var subtitle: String {
-        guard let total, total > 0 else { return "" }
-        let counted = total == 1 ? "1 event" : "\(total.formatted()) events"
-        guard total > visibleEvents.count else { return counted }
-        return "Newest \(visibleEvents.count.formatted()) of \(counted)"
+    private var subtitle: Text {
+        guard let total, total > 0 else { return Text(verbatim: "") }
+        guard total > visibleEvents.count else { return Text("\(total) events") }
+        return Text("Newest \(visibleEvents.count) of \(total) events")
     }
 
     var body: some View {
@@ -120,12 +119,12 @@ private struct EventLogList: View {
                 Section("Levels") {
                     ForEach(Event.Level.allCases.reversed(), id: \.self) {
                         level in
-                        Toggle(level.label.capitalized, isOn: shows(level))
+                        Toggle(isOn: shows(level)) { Text(level.title) }
                     }
                 }
                 Section("Categories") {
                     ForEach(Event.Category.allCases, id: \.self) { category in
-                        Toggle(category.label, isOn: shows(category))
+                        Toggle(isOn: shows(category)) { Text(category.title) }
                     }
                 }
             } label: {

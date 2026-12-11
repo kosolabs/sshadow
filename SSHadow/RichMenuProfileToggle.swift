@@ -99,8 +99,10 @@ struct RichMenuProfileToggle: View {
                 config: config,
                 status: status
             ) {
-                Button(action.title) {
+                Button {
                     Task { await action.perform() }
+                } label: {
+                    Text(action.title)
                 }
             }
             if case .offline(.xpcUnreachable(let otherExtension)) = status {

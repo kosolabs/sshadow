@@ -6,17 +6,23 @@ struct ConnectionLabel: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            Text(title)
-            Text(subtitle).font(.caption)
+            title
+            subtitle.font(.caption)
         }
     }
 
-    private var title: String {
-        if let name = config.name { return name }
-        return config.host.isEmpty ? "New Connection" : config.host
+    private var title: Text {
+        if let name = config.name { return Text(name) }
+        return config.host.isEmpty ? Text("New Connection") : Text(config.host)
     }
 
-    private var subtitle: String {
-        config.host.isEmpty ? "No hostname" : config.url
+    private var subtitle: Text {
+        config.host.isEmpty ? Text("No hostname") : Text(config.url)
+    }
+}
+
+extension ConnectionConfigModel {
+    var localizedDisplayName: String {
+        host.isEmpty ? String(localized: "New Connection") : displayName
     }
 }

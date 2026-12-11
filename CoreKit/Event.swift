@@ -41,15 +41,6 @@ public struct Event: Message, Identifiable {
         case sync
         case file
         case diagnostic
-
-        public var label: String {
-            switch self {
-            case .connection: "Connection"
-            case .sync: "Sync"
-            case .file: "File"
-            case .diagnostic: "Diagnostic"
-            }
-        }
     }
 
     public let id: UUID
