@@ -3,6 +3,8 @@ import CoreKit
 extension ConnectionConfig.ValidationError {
     var message: String {
         switch self {
+        case .hostMissing:
+            "Hostname is required."
         case .passwordMissing:
             "Password is required."
         case .privateKeyMissing:
@@ -17,6 +19,17 @@ extension ConnectionConfig.ValidationError {
             "Ignore file names can't be empty or contain slashes."
         case .hostKeyUnknown:
             "The server's host key hasn't been checked yet."
+        }
+    }
+
+    var isMissingInput: Bool {
+        switch self {
+        case .hostMissing, .passwordMissing, .privateKeyMissing,
+            .passphraseRequired:
+            true
+        case .privateKeyUnreadable, .privateKeyInvalid,
+            .ignoreFilenameInvalid, .hostKeyUnknown:
+            false
         }
     }
 }

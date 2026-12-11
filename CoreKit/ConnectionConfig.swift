@@ -4,6 +4,7 @@ import SwiftRussh
 
 public struct ConnectionConfig: Message, CustomStringConvertible {
     public enum ValidationError: Error, Equatable {
+        case hostMissing
         case passwordMissing
         case privateKeyMissing
         case privateKeyUnreadable

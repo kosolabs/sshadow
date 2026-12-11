@@ -18,6 +18,7 @@ struct ConnectionConfigEditView: View {
     @State private var passwordText: String = ""
     @State private var validationError: ConnectionConfig.ValidationError?
     @State private var changedHostKey: SSHHostKey?
+    @FocusState private var hostFocused: Bool
 
     private var name: Binding<String> {
         Binding<String>(
@@ -144,9 +145,13 @@ struct ConnectionConfigEditView: View {
                         if let validationError {
                             Label(
                                 validationError.message,
-                                systemImage: "lock.circle"
+                                systemImage: validationError.isMissingInput
+                                    ? "info.circle" : "lock.circle"
                             )
-                            .foregroundStyle(.red)
+                            .foregroundStyle(
+                                validationError.isMissingInput
+                                    ? Color.secondary : .red
+                            )
                         } else {
                             HStack(spacing: 6) {
                                 ConnectionStatusIcon(
@@ -223,6 +228,7 @@ struct ConnectionConfigEditView: View {
                         prompt: Text("example.com")
                     )
                     .disabled(locked)
+                    .focused($hostFocused)
                     .accessibilityIdentifier("hostField")
                     TextField(
                         "Port",
@@ -298,7 +304,7 @@ struct ConnectionConfigEditView: View {
                         SecureField(
                             "Password",
                             text: $passwordText,
-                            prompt: Text("Required").foregroundColor(.red)
+                            prompt: Text("Required")
                         )
                         .disabled(locked)
                         .accessibilityIdentifier("passwordField")
@@ -326,7 +332,9 @@ struct ConnectionConfigEditView: View {
             .onAppear {
                 passwordText = config.getPassword() ?? ""
                 validate()
+                hostFocused = config.host.isEmpty
             }
+            .onChange(of: config.host.isEmpty) { validate() }
             .onChange(of: config.authMethod) { validate() }
             .onChange(of: config.bookmark) { validate() }
             .onChange(of: config.ignoreFilenames) {
