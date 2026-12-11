@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/kosolabs/sshadow/compare/v1.6.1...v1.7.0) (2026-12-10)
+
+
+### Features
+
+* support Tailscale SSH authentication ([#538](https://github.com/kosolabs/sshadow/issues/538)) ([baf1d64](https://github.com/kosolabs/sshadow/commit/baf1d647cbf0c2cb33ac34991fb0b3d11c97edaf))
+
+
+### Bug Fixes
+
+* stop connecting as soon as the connection is cancelled ([#540](https://github.com/kosolabs/sshadow/issues/540)) ([83eb6e3](https://github.com/kosolabs/sshadow/commit/83eb6e32bb92f182c021deb8bebc5eb9cea988bd))
+
 ## [1.6.1](https://github.com/kosolabs/sshadow/compare/v1.6.0...v1.6.1) (2026-12-10)
 
 
