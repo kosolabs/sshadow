@@ -369,6 +369,7 @@ public class ConnectionConfigModel: CustomStringConvertible {
     public func validate(
         settings: SettingsModel
     ) throws(ConnectionConfig.ValidationError) {
+        guard !host.isEmpty else { throw .hostMissing }
         _ = try resolveConfigAuthMethod()
         try validateIgnoreFilenames(settings: settings)
     }

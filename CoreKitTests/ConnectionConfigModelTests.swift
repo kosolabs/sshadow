@@ -33,6 +33,12 @@ struct ConnectionConfigModelTests {
         #expect(model.sshCommand == "ssh \(NSUserName())@example.com")
     }
 
+    @Test func newConnectionAsksForTheHostFirst() {
+        #expect(throws: ConnectionConfig.ValidationError.hostMissing) {
+            try ConnectionConfigModel().validate(settings: SettingsModel())
+        }
+    }
+
     @Test func noAuthenticationNeedsNoCredentials() throws {
         let model = ConnectionConfigModel(host: "example.com", authMethod: .none)
         model.trustHostKey(unrelatedHostKey)
