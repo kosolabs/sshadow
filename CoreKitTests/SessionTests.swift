@@ -1652,18 +1652,6 @@ struct SessionTests {
             #expect(events.map(\.level) == [.info, .info, .notice])
         }
 
-        @Test func pollLogsWhenNothingChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
-            let session = try await sandbox.getSession()
-
-            try await session.pollAll()
-
-            let event = try #require(await sandbox.syncEvents(count: 1).last)
-            #expect(event.level == .info)
-            #expect(event.message == "No changes on server")
-        }
-
         @Test func pollSurfacesCreatedFile() async throws {
             let sandbox = TestSandbox()
             try sandbox.createFolder(at: "dir", modifyDate: start)
@@ -2175,7 +2163,7 @@ struct SessionTests {
         let start: Date = Date(timeIntervalSince1970: 1_750_000_000)
         let end: Date = Date(timeIntervalSince1970: 1_760_000_000)
 
-        @Test func pollWatchedLogsNothingWhenNothingChanged() async throws {
+        @Test func pollsLogNothingWhenNothingChanged() async throws {
             let sandbox = TestSandbox()
             try sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
@@ -2184,9 +2172,17 @@ struct SessionTests {
 
             try await session.pollWatched()
             try await session.pollAll()
+            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try sandbox.touch("dir", modifyDate: start)
+            try await session.pollAll()
 
-            let events = await sandbox.syncEvents(count: 1)
-            #expect(events.map(\.message) == ["No changes on server"])
+            let events = await sandbox.syncEvents(count: 2)
+            #expect(
+                events.map(\.message) == [
+                    "Added \"dir/new.txt\"",
+                    "Detected 1 change(s) on server",
+                ]
+            )
         }
 
         @Test func pollWatchedWithNoChangesAccumulatesEmpty() async throws {

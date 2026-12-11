@@ -682,7 +682,7 @@ def server_changes(g: Guide) -> None:
         do=lambda: g.app.send("poll", name=NAME),
         doing="check the server, as Check for Remote Changes does",
         by_hand="Right-click the connection and choose Check for Remote Changes.",
-        expect=["Event Log: INFO No changes on server."],
+        expect=["Event Log: nothing new."],
         checks=[g.logged("Checked the server", FULL_POLL)],
     )
     g.act(

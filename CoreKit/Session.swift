@@ -318,10 +318,7 @@ extension Session {
         }
 
         schedule.recordPollAll(at: ContinuousClock.now)
-        guard !newChanges.isEmpty else {
-            log.info("No changes on server")
-            return
-        }
+        guard !newChanges.isEmpty else { return }
 
         record(newChanges)
 
