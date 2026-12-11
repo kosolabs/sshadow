@@ -11,6 +11,7 @@ struct ConnectionConfigListView: View {
     @Query(sort: \ConnectionConfigModel.host) private var configs: [ConnectionConfigModel]
 
     @Binding var selection: ConnectionConfigModel?
+    @State private var isConfirmingRemoval = false
 
     var body: some View {
         List(selection: $selection) {
@@ -39,15 +40,10 @@ struct ConnectionConfigListView: View {
                 .help("Add Connection")
             }
 
-            if let selection {
+            if selection != nil {
                 ToolbarItem(placement: .destructiveAction) {
                     Button(role: .destructive) {
-                        Task {
-                            await modelContext.delete(
-                                connectionConfig: selection
-                            )
-                        }
-                        self.selection = nil
+                        isConfirmingRemoval = true
                     } label: {
                         Label("Remove Connection", systemImage: "trash")
                     }
@@ -55,5 +51,22 @@ struct ConnectionConfigListView: View {
                 }
             }
         }
+        .alert(
+            "Remove Connection?",
+            isPresented: $isConfirmingRemoval,
+            presenting: selection
+        ) { config in
+            Button("Remove", role: .destructive) { remove(config) }
+            Button("Cancel", role: .cancel) {}
+        } message: { config in
+            Text(
+                "“\(config.displayName)” and its downloaded files will be removed from this Mac. Changes that haven't finished uploading will be lost. Files on the server aren't affected."
+            )
+        }
+    }
+
+    private func remove(_ config: ConnectionConfigModel) {
+        selection = nil
+        Task { await modelContext.delete(connectionConfig: config) }
     }
 }
