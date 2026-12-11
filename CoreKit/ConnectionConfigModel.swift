@@ -131,10 +131,6 @@ public class ConnectionConfigModel: CustomStringConvertible {
         return enabled
     }
 
-    public func setEnabled(_ enabled: Bool) {
-        Task { await enabled ? enable() : disable() }
-    }
-
     public func enable() async {
         do {
             let settings = try globalSettings()

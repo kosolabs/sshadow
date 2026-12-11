@@ -14,6 +14,7 @@ private func startup() {
             + "(version \(SSHadow.version), build \(SSHadow.build))"
     )
     Events.shared.persist(in: SSHadowApp.modelContainer)
+    Task { await FinderApproval.shared.monitor() }
     Task {
         await reconnectEnabledDomains()
         await removeOrphanedDomains()
@@ -60,6 +61,7 @@ struct SSHadowApp: App {
                 .modelContainer(Self.modelContainer)
                 .environment(connectionsNavigation)
                 .environment(Connections.shared)
+                .environment(FinderApproval.shared)
                 .environment(Transfers.shared)
                 .environment(Events.shared)
         } label: {
@@ -77,6 +79,7 @@ struct SSHadowApp: App {
                 .environment(connectionsNavigation)
                 .environment(activation)
                 .environment(Connections.shared)
+                .environment(FinderApproval.shared)
                 .environment(Transfers.shared)
                 .environment(Events.shared)
         }
