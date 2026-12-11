@@ -1,3 +1,4 @@
+import AppKit
 import Common
 import CoreKit
 import Foundation
@@ -60,13 +61,16 @@ struct ConnectionConfigListView: View {
             Button("Cancel", role: .cancel) {}
         } message: { config in
             Text(
-                "“\(config.displayName)” and its downloaded files will be removed from this Mac. Changes that haven't finished uploading will be lost. Files on the server aren't affected."
+                "“\(config.displayName)” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected."
             )
         }
     }
 
     private func remove(_ config: ConnectionConfigModel) {
         selection = nil
-        Task { await modelContext.delete(connectionConfig: config) }
+        Task {
+            let keptFiles = await modelContext.delete(connectionConfig: config)
+            NSWorkspace.shared.showKeptFiles(keptFiles)
+        }
     }
 }

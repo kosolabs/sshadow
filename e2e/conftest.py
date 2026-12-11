@@ -24,6 +24,7 @@ from sshadow import (
     cloud_storage,
     create_profile,
     find_app,
+    kept_folders,
     reset_settings,
     wait_for_removal,
 )
@@ -181,6 +182,8 @@ def delete_leftover_profiles(app: App, logs: LogWatcher) -> None:
     """Delete the test profiles an interrupted run left behind."""
     app.send("delete-all", prefix=PROFILE_NAME)
     logs.expect(msg(r"^Deleted \d+ profiles named "), timeout=60)
+    for folder in kept_folders(f"{PROFILE_NAME}*"):
+        shutil.rmtree(folder)
     root = cloud_storage(PROFILE_NAME)
     for leftover in root.parent.glob(f"{root.name}*"):
         wait_for_removal(leftover)

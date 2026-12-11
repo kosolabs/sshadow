@@ -170,12 +170,16 @@ public class ConnectionConfigModel: CustomStringConvertible {
         }
     }
 
-    public func disable() async {
+    /// Returns the folder holding the files that weren't on the server, if
+    /// there were any.
+    @discardableResult
+    public func disable() async -> URL? {
         await Connections.shared.endHostKeyCheck(id: id)
-        await DomainRegistry.shared.disable(domain: domain)
+        let keptFiles = await DomainRegistry.shared.disable(domain: domain)
         self.enabled = false
         save()
         logger.notice("Profile disabled: \(self)")
+        return keptFiles
     }
 
     public func submitLiveSettings(settings: SettingsModel) {
@@ -444,14 +448,16 @@ extension ConnectionConfig.ValidationError {
 }
 
 extension ModelContext {
+    @discardableResult
     public func delete(
         connectionConfig config: ConnectionConfigModel
-    ) async {
-        await config.disable()
+    ) async -> URL? {
+        let keptFiles = await config.disable()
         config.deletePassword()
         config.deletePrivateKeyPassphrase()
         self.delete(config)
         logger.notice("Profile deleted: \(config)")
+        return keptFiles
     }
 }
 

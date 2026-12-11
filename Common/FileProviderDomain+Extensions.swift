@@ -51,12 +51,25 @@ extension NSFileProviderDomain {
         }
     }
 
-    public func remove() async {
+    /// Returns the folder macOS moved files to that weren't on the server, if
+    /// there were any.
+    public func remove() async -> URL? {
         do {
-            try await NSFileProviderManager.remove(self)
+            let kept = try await NSFileProviderManager.remove(
+                self,
+                mode: .preserveDirtyUserData
+            )
             logger.notice("Domain removed: \(self)")
+            // macOS returns a location even when it didn't keep anything.
+            guard let kept, FileManager.default.fileExists(atPath: kept.path)
+            else { return nil }
+            logger.notice(
+                "Kept unsynced files: \(kept.path(percentEncoded: false))"
+            )
+            return kept
         } catch {
             logger.error("Failed to remove domain \(self): \(error)")
+            return nil
         }
     }
 

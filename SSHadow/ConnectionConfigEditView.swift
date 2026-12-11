@@ -204,7 +204,7 @@ struct ConnectionConfigEditView: View {
                             }
                         case .connecting:
                             Button("Cancel") {
-                                Task { await config.disable() }
+                                config.setEnabled(false)
                             }
                         case .reconnecting, .online:
                             Button("Show in Finder") {

@@ -9,7 +9,7 @@ extension ConnectionConfigModel {
     func setEnabled(_ enabled: Bool) {
         Task {
             guard enabled else {
-                await disable()
+                NSWorkspace.shared.showKeptFiles(await disable())
                 return
             }
             await enable()
@@ -35,5 +35,12 @@ extension ConnectionConfigModel {
             logger.error("Failed to resolve URL for \(self): \(error)")
             return nil
         }
+    }
+}
+
+extension NSWorkspace {
+    func showKeptFiles(_ folder: URL?) {
+        guard let folder else { return }
+        activateFileViewerSelecting([folder])
     }
 }
