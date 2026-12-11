@@ -22,6 +22,68 @@
 		<string>com.apple.fileprovider-nonui</string>
 		<key>NSExtensionPrincipalClass</key>
 		<string>ExtensionKit.Extension</string>
+		<key>NSFileProviderUserInteractions</key>
+		<array>
+			<dict>
+				<key>ActivationRule</key>
+				<string>action == "MoveOut"</string>
+				<key>SubInteractions</key>
+				<array>
+					<dict>
+						<key>ActivationRule</key>
+						<string>sourceItemsCount == 1</string>
+						<key>Alert</key>
+						<dict>
+							<key>LocalizedTitle</key>
+							<dict>
+								<key>NSStringFormat</key>
+								<string>Move “%@” off the server?</string>
+								<key>NSStringFormatValues</key>
+								<array>
+									<string>firstMatchingItem.filename</string>
+								</array>
+							</dict>
+							<key>LocalizedSubTitle</key>
+							<dict>
+								<key>NSStringFormat</key>
+								<string>It will be deleted from the server and kept only where you’re moving it.</string>
+							</dict>
+							<key>LocalizedRecoveryOptions</key>
+							<dict>
+								<key>Continue</key>
+								<string>Move</string>
+							</dict>
+						</dict>
+					</dict>
+					<dict>
+						<key>ActivationRule</key>
+						<string>sourceItemsCount &gt; 1</string>
+						<key>Alert</key>
+						<dict>
+							<key>LocalizedTitle</key>
+							<dict>
+								<key>NSStringFormat</key>
+								<string>Move %@ items off the server?</string>
+								<key>NSStringFormatValues</key>
+								<array>
+									<string>matchingItemsCount</string>
+								</array>
+							</dict>
+							<key>LocalizedSubTitle</key>
+							<dict>
+								<key>NSStringFormat</key>
+								<string>They will be deleted from the server and kept only where you’re moving them.</string>
+							</dict>
+							<key>LocalizedRecoveryOptions</key>
+							<dict>
+								<key>Continue</key>
+								<string>Move</string>
+							</dict>
+						</dict>
+					</dict>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </dict>
 </plist>
