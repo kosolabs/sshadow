@@ -10,6 +10,7 @@ private let logger = Logger(category: "ConnectionConfigEditView")
 struct ConnectionConfigEditView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(Connections.self) private var connections
+    @Environment(FinderApproval.self) private var approval
     @Environment(\.openWindow) private var openWindow
     @Query private var storedSettings: [SettingsModel]
 
@@ -152,6 +153,10 @@ struct ConnectionConfigEditView: View {
                                 validationError.isMissingInput
                                     ? Color.secondary : .red
                             )
+                        } else if status == .online,
+                            approval.isPending(id: config.id)
+                        {
+                            FinderApprovalLabel()
                         } else {
                             HStack(spacing: 6) {
                                 ConnectionStatusIcon(
@@ -202,7 +207,9 @@ struct ConnectionConfigEditView: View {
                                 Task { await config.disable() }
                             }
                         case .reconnecting, .online:
-                            Button("Show in Finder", action: showInFinder)
+                            Button("Show in Finder") {
+                                Task { await config.showInFinder() }
+                            }
                             Button("Pause") {
                                 Task { await config.pause() }
                             }
@@ -367,13 +374,6 @@ struct ConnectionConfigEditView: View {
             )
         }
         .padding()
-    }
-
-    private func showInFinder() {
-        Task {
-            guard let folderUrl = await config.resolveFolderUrl() else { return }
-            NSWorkspace.shared.activateFileViewerSelecting([folderUrl])
-        }
     }
 
     private func handlePrivateKeyImport(_ result: Result<[URL], Error>) {

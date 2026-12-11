@@ -4,6 +4,7 @@ import SwiftUI
 
 struct RichMenuProfileToggle: View {
     @Environment(Connections.self) private var connections
+    @Environment(FinderApproval.self) private var approval
     @Environment(ConnectionsNavigation.self) private var connectionsNavigation
     @Environment(\.openWindow) private var openWindow
 
@@ -67,6 +68,14 @@ struct RichMenuProfileToggle: View {
                         showFix(otherExtension: otherExtension)
                     }
                     .buttonStyle(.link)
+                }
+                .font(.caption)
+                .padding(.leading, 28)
+            case .online where approval.isPending(id: config.id):
+                HStack(spacing: 4) {
+                    FinderApprovalLabel()
+                    Button("Show in Finder", action: openInFinder)
+                        .buttonStyle(.link)
                 }
                 .font(.caption)
                 .padding(.leading, 28)
