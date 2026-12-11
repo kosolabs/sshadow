@@ -7,7 +7,7 @@ protocol ExtensionController {
         reason: String,
         options: NSFileProviderManager.DisconnectionOptions
     ) async
-    func remove() async
+    func remove() async -> URL?
     func retryUnreachable() async
 }
 

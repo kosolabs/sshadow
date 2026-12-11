@@ -187,7 +187,8 @@ package actor SessionSupervisor {
         logger.notice("Session reconnecting: \(config.detailedDescription)")
     }
 
-    func disable() async {
+    @discardableResult
+    func disable() async -> URL? {
         switch state {
         case .offline:
             state = .offline(.disabled)
@@ -201,9 +202,16 @@ package actor SessionSupervisor {
         case .disconnecting:
             state = .disconnecting(.disabled)
         }
-        await ext.remove()
+        let keptFiles = await ext.remove()
         log.notice("Disconnected from \(domain.displayName)")
+        if let keptFiles {
+            log.notice(
+                "Kept files that aren't on the server",
+                detail: keptFiles.path(percentEncoded: false)
+            )
+        }
         logger.notice("Supervisor disabled: \(domain)")
+        return keptFiles
     }
 
     func pause() async {

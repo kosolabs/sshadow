@@ -11,7 +11,7 @@ struct ConnectionStatusAction {
         case .connecting:
             title = "Cancel Connection"
             systemImage = "xmark.circle.fill"
-            perform = config.disable
+            perform = { config.setEnabled(false) }
         case .reconnecting, .online:
             title = "Pause Connection"
             systemImage = "pause.circle.fill"

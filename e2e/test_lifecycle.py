@@ -12,6 +12,7 @@ from sshadow import (
     connected,
     disable,
     enable,
+    kept_folders,
     pause,
     round_trip,
     uploading,
@@ -75,6 +76,24 @@ def test_disable_and_enable(
     local = enable(app, logs, profile)
     wait_for_tree(local, TREE, on_poll=logs.check)
     round_trip(app, logs, profile, local, remote, TREE)
+
+
+def test_disable_keeps_files_that_are_not_on_the_server(
+    app: App, logs: LogWatcher, profile: str, remote: Path
+) -> None:
+    synced: Tree = {".sshadowignore": File(b"*.log\n"), "synced.txt": File(b"synced\n")}
+    ignored: Tree = {"debug.log": File(b"ignored\n")}
+    pending: Tree = {"pending.txt": File(b"pending\n")}
+    local = enable(app, logs, profile)
+    make_tree(local, synced | ignored)
+    wait_for_tree(remote, synced, on_poll=logs.check)
+    pause(app, logs, profile)
+    make_tree(local, pending)
+
+    disable(app, logs, profile)
+
+    [kept] = kept_folders(profile)
+    wait_for_tree(kept, ignored | pending, on_poll=logs.check)
 
 
 def test_pause_during_upload(

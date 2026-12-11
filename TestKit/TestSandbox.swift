@@ -32,7 +32,7 @@ struct NoopExtensionController: ExtensionController {
         reason: String,
         options: NSFileProviderManager.DisconnectionOptions
     ) async {}
-    func remove() async {}
+    func remove() async -> URL? { nil }
     func retryUnreachable() async {}
 }
 

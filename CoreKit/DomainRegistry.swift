@@ -63,7 +63,7 @@ public actor DomainRegistry {
             await NSFileProviderDomain.all()
         },
         removeDomain: @escaping DomainRemover = {
-            await $0.remove()
+            _ = await $0.remove()
         },
         deleteDomainDB: @escaping DomainDeleter = {
             DomainDB.delete(id: $0)
@@ -143,14 +143,17 @@ public actor DomainRegistry {
         }
     }
 
-    public func disable(domain: NSFileProviderDomain) async {
+    @discardableResult
+    public func disable(domain: NSFileProviderDomain) async -> URL? {
         if let task = pending[domain.id] {
             _ = try? await task.value
         }
-        if let supervisor = supervisors.removeValue(forKey: domain.id) {
-            await supervisor.disable()
-            DomainDB.delete(id: domain.id)
+        guard let supervisor = supervisors.removeValue(forKey: domain.id) else {
+            return nil
         }
+        let keptFiles = await supervisor.disable()
+        DomainDB.delete(id: domain.id)
+        return keptFiles
     }
 
     public func removeOrphanedDomains(enabledIds: Set<UUID>) async {

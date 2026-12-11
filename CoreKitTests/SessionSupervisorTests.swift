@@ -98,8 +98,9 @@ private actor SpyExtensionController: ExtensionController {
         }
     }
 
-    func remove() async {
+    func remove() async -> URL? {
         calls.append(.remove)
+        return nil
     }
 
     func retryUnreachable() async {
@@ -512,7 +513,7 @@ struct SessionSupervisorTests {
             try await Task.sleep(for: .milliseconds(1))
         }
         await provider.release()
-        await disableTask.value
+        _ = await disableTask.value
 
         // The connect reports that it was cancelled rather than succeeding,
         // its session is torn down, and the domain is removed.
@@ -599,7 +600,7 @@ struct SessionSupervisorTests {
             try await Task.sleep(for: .milliseconds(1))
         }
         await provider.release()
-        await disableTask.value
+        _ = await disableTask.value
 
         // The failed connect doesn't overwrite the disabled state with its own
         // error, and the domain is still removed.

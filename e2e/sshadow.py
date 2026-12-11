@@ -3,6 +3,7 @@ import getpass
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import time
@@ -239,6 +240,12 @@ def cloud_storage(profile: str) -> Path:
     return Path.home() / "Library" / "CloudStorage" / f"SSHadow-{profile}"
 
 
+def kept_folders(profile: str) -> list[Path]:
+    """Where macOS moved files that weren't on the server when `profile` was turned off."""
+    root = cloud_storage(profile)
+    return list(root.parent.glob(f"{root.name} (*)"))
+
+
 def named(name: str, field: str = "name") -> str:
     """A regex for a `name` field in a logged description, matching it exactly."""
     return rf"\b{field}: {re.escape(name)}(?=[,)])"
@@ -358,6 +365,8 @@ class Profiles:
                     msg(rf"Profile deleted: .*{named(name)}"), fail=(), timeout=timeout
                 )
                 wait_for_removal(cloud_storage(name))
+                for folder in kept_folders(name):
+                    shutil.rmtree(folder)
             except (RuntimeError, TimeoutError) as e:
                 errors.append(e)
         if errors:
