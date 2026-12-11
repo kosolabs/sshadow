@@ -229,7 +229,7 @@ public class Extension: NSObject, NSFileProviderReplicatedExtension,
         }
 
         let snapshot = try await ignoreSnapshot(in: parentId)
-        var remaining = fields.subtracting(.nameFields)
+        var remaining = fields.subtracting(.nameFields).subtracting(.localFields)
         let steps = progress.steps()
 
         if type.conforms(to: .symbolicLink),
@@ -353,7 +353,7 @@ public class Extension: NSObject, NSFileProviderReplicatedExtension,
                 + "options: \(options), " + "request: \(request)"
         )
 
-        var remaining = changedFields
+        var remaining = changedFields.subtracting(.localFields)
         let steps = progress.steps()
 
         if remaining.intersects(with: .nameFields) {
