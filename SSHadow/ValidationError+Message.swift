@@ -1,7 +1,8 @@
 import CoreKit
+import Foundation
 
 extension ConnectionConfig.ValidationError {
-    var message: String {
+    var message: LocalizedStringResource {
         switch self {
         case .hostMissing:
             "Hostname is required."

@@ -13,7 +13,7 @@ struct ConnectionStatusText: View {
             Text("Paused")
                 .foregroundStyle(.secondary)
         case .offline(.failed(let error)):
-            Text(error.message)
+            Text(error.localizedMessage)
                 .foregroundStyle(.red)
         case .offline(.xpcUnreachable):
             Text("SSHadow can't connect to its extension")
@@ -39,7 +39,7 @@ private struct ReconnectingLabel: View {
     let nextAttempt: Date?
 
     var body: some View {
-        let prefix = error.message
+        let reason = Text(error.localizedMessage)
         if let nextAttempt {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let remaining = max(
@@ -48,10 +48,10 @@ private struct ReconnectingLabel: View {
                         nextAttempt.timeIntervalSince(context.date).rounded(.up)
                     )
                 )
-                Text("\(prefix). Reconnecting in \(remaining)s…")
+                Text("\(reason). Reconnecting in \(remaining)s…")
             }
         } else {
-            Text("\(prefix). Reconnecting…")
+            Text("\(reason). Reconnecting…")
         }
     }
 }

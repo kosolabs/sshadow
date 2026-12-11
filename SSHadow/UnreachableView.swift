@@ -12,38 +12,35 @@ struct UnreachableView: View {
                 .font(.title3)
                 .fontWeight(.semibold)
 
-            if let otherCopy = fix.otherCopy {
+            switch fix.otherCopy {
+            case .installed(_, let location):
                 Text(
-                    "\(otherCopy) is syncing your folders instead of this one, "
-                        + "so SSHadow can't sync them."
+                    "The copy at \(location) is syncing your folders instead of this one, so SSHadow can't sync them."
                 )
-            } else {
+            case .translocated:
                 Text(
-                    "macOS didn't let SSHadow reach the part of it that syncs "
-                        + "your files."
+                    "A copy opened from Downloads or a disk image is syncing your folders instead of this one, so SSHadow can't sync them."
                 )
+            case nil:
+                Text("macOS didn't let SSHadow reach the part of it that syncs your files.")
             }
 
             FixStep(number: 1, text: "Run this command in Terminal:") {
                 FixCommand(
                     command: fix.command,
                     note:
-                        "This restarts the part of macOS that syncs files, "
-                        + "which briefly interrupts apps like iCloud Drive."
+                        "This restarts the part of macOS that syncs files, which briefly interrupts apps like iCloud Drive."
                 )
             }
 
-            if fix.otherCopy != nil {
+            if let otherCopy = fix.otherCopy {
                 FixStep(
                     number: 2,
-                    text:
-                        "If you don't need the other copy, move it to the Trash."
+                    text: "If you don't need the other copy, move it to the Trash."
                 ) {
-                    if let otherApp = fix.otherApp {
+                    if case .installed(let app, _) = otherCopy {
                         Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting([
-                                otherApp
-                            ])
+                            NSWorkspace.shared.activateFileViewerSelecting([app])
                         }
                     }
                 }
@@ -64,7 +61,7 @@ struct UnreachableView: View {
 
 private struct FixStep<Content: View>: View {
     let number: Int
-    let text: String
+    let text: LocalizedStringKey
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -81,7 +78,7 @@ private struct FixStep<Content: View>: View {
 
 private struct FixCommand: View {
     let command: String
-    let note: String
+    let note: LocalizedStringKey
 
     @State private var isCopied = false
 

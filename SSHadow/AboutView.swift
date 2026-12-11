@@ -16,7 +16,7 @@ struct AboutView: View {
                     .frame(width: 96, height: 96)
             }
 
-            Text("SSHadow")
+            Text(verbatim: "SSHadow")
                 .font(.title2)
                 .fontWeight(.semibold)
 

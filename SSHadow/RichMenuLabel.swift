@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct RichMenuLabel<Icon: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let shortcut: KeyboardShortcut?
     @ViewBuilder let icon: () -> Icon
 
     init(
-        title: String,
+        title: LocalizedStringKey,
         shortcut: KeyboardShortcut? = nil,
         @ViewBuilder icon: @escaping () -> Icon
     ) {
@@ -41,7 +41,7 @@ struct RichMenuLabel<Icon: View>: View {
 
 extension RichMenuLabel where Icon == Image {
     init(
-        _ title: String,
+        _ title: LocalizedStringKey,
         systemImage: String,
         shortcut: KeyboardShortcut? = nil
     ) {

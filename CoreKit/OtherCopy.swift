@@ -8,21 +8,26 @@ private let lsregister =
 private let restartSyncCommand = "killall fileproviderd"
 
 public struct UnreachableFix: Codable, Hashable, Sendable {
-    public let otherCopy: String?
-    public let otherApp: URL?
+    public enum OtherCopy: Codable, Hashable, Sendable {
+        case installed(app: URL, location: String)
+        case translocated
+    }
+
+    public let otherCopy: OtherCopy?
     public let command: String
 
     public init(otherExtension: URL?, home: URL) {
         guard let otherExtension else {
             self.otherCopy = nil
-            self.otherApp = nil
             self.command = restartSyncCommand
             return
         }
         let app = URL(filePath: displayPath(otherExtension.containingApp))
         let appex = URL(filePath: displayPath(otherExtension))
-        self.otherCopy = description(of: app, home: home)
-        self.otherApp = location(of: app, home: home) == nil ? nil : app
+        self.otherCopy =
+            location(of: app, home: home).map {
+                .installed(app: app, location: $0)
+            } ?? .translocated
         self.command = """
             pluginkit -r \(appex.shellEscapedPath)
             \(lsregister) -u \(app.shellEscapedPath)

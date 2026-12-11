@@ -128,7 +128,7 @@ struct ConnectionConfigEditView: View {
                     TextField(
                         "Display Name",
                         text: name,
-                        prompt: Text(config.displayName)
+                        prompt: Text(config.localizedDisplayName)
                     )
                     .disabled(locked)
                     .accessibilityIdentifier("nameField")
@@ -144,11 +144,14 @@ struct ConnectionConfigEditView: View {
                         Text("Status")
                         Spacer()
                         if let validationError {
-                            Label(
-                                validationError.message,
-                                systemImage: validationError.isMissingInput
-                                    ? "info.circle" : "lock.circle"
-                            )
+                            Label {
+                                Text(validationError.message)
+                            } icon: {
+                                Image(
+                                    systemName: validationError.isMissingInput
+                                        ? "info.circle" : "lock.circle"
+                                )
+                            }
                             .foregroundStyle(
                                 validationError.isMissingInput
                                     ? Color.secondary : .red
@@ -232,7 +235,7 @@ struct ConnectionConfigEditView: View {
                     TextField(
                         "Hostname",
                         text: host,
-                        prompt: Text("example.com")
+                        prompt: Text(verbatim: "example.com")
                     )
                     .disabled(locked)
                     .focused($hostFocused)
@@ -247,7 +250,7 @@ struct ConnectionConfigEditView: View {
                     TextField(
                         "Remote Path",
                         text: path,
-                        prompt: Text("~")
+                        prompt: Text(verbatim: "~")
                     )
                     .disabled(locked)
                     .accessibilityIdentifier("pathField")
