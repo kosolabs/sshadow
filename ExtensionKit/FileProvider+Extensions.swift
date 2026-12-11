@@ -132,6 +132,12 @@ extension NSFileProviderItemFields:
         .fileSystemFlags, .typeAndCreator,
     ]
 
+    /// macOS keeps these on the local copy only while `FPItem` doesn't
+    /// report them; reporting them would make the server the source of truth.
+    public static let localFields: NSFileProviderItemFields = [
+        .tagData, .extendedAttributes,
+    ]
+
     public static let writeFields: NSFileProviderItemFields = [
         .contents
     ]
