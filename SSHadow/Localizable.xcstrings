@@ -2,13 +2,34 @@
   "sourceLanguage" : "en",
   "strings" : {
     "“%@” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「%@」とダウンロード済みのファイルはこのMacから削除されます。無視されたファイルなど、このMacにだけあるファイルはフォルダに移動され、Finderに表示されます。サーバ上のファイルには影響しません。"
+          }
+        }
+      }
     },
     "(optional)" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "（オプション）"
+          }
+        }
+      }
     },
     "%@ (Default)" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@（デフォルト）"
+          }
+        }
+      }
     },
     "%@. Reconnecting in %llds…" : {
       "localizations" : {
@@ -17,17 +38,44 @@
             "state" : "new",
             "value" : "%1$@. Reconnecting in %2$llds…"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@。%2$lld秒後に再接続します…"
+          }
         }
       }
     },
     "%@. Reconnecting…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@。再接続しています…"
+          }
+        }
+      }
     },
     "%@/s" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@/秒"
+          }
+        }
+      }
     },
     "%lld cancelled" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld件キャンセル"
+          }
+        }
+      }
     },
     "%lld events" : {
       "localizations" : {
@@ -48,167 +96,544 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld件のイベント"
+          }
         }
       }
     },
     "%lld finished" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld件完了"
+          }
+        }
+      }
     },
     "%lld." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld."
+          }
+        }
+      }
     },
     "22 (default)" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "22（デフォルト）"
+          }
+        }
+      }
     },
     "A copy opened from Downloads or a disk image is syncing your folders instead of this one, so SSHadow can't sync them." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ダウンロードフォルダまたはディスクイメージから開いた別のコピーがこのコピーの代わりにフォルダを同期しているため、SSHadowは同期できません。"
+          }
+        }
+      }
     },
     "About SSHadow" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowについて"
+          }
+        }
+      }
     },
     "Add Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を追加"
+          }
+        }
+      }
     },
     "Add Ignore File" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視ファイルを追加"
+          }
+        }
+      }
     },
     "Add Your First Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最初の接続を追加"
+          }
+        }
+      }
     },
     "Advanced" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "詳細"
+          }
+        }
+      }
     },
     "Allow SSHadow in Login Items to finish turning this on." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "この設定を有効にするには、ログイン項目でSSHadowを許可してください。"
+          }
+        }
+      }
     },
     "Authentication" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "認証"
+          }
+        }
+      }
     },
     "Authentication failed" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "認証に失敗しました"
+          }
+        }
+      }
     },
     "Build %@" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ビルド %@"
+          }
+        }
+      }
     },
     "Can't Connect" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続できません"
+          }
+        }
+      }
     },
     "Cancel" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キャンセル"
+          }
+        }
+      }
     },
     "Cancel Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続をキャンセル"
+          }
+        }
+      }
     },
     "Cancelled" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キャンセルされました"
+          }
+        }
+      }
     },
     "Categories" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "カテゴリ"
+          }
+        }
+      }
     },
     "Change the filter to show more events." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "フィルタを変更すると、ほかのイベントも表示されます。"
+          }
+        }
+      }
     },
     "Changes apply the next time a connection starts. To apply them now, turn the connection off and on again in Connections." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "変更は次に接続を開始したときに適用されます。すぐに適用するには、「接続」ウインドウで接続をオフにしてから再びオンにしてください。"
+          }
+        }
+      }
     },
     "Changes made on the server appear when you choose Check for Remote Changes in the menu bar." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サーバ上の変更は、メニューバーで「リモートの変更を確認」を選択すると反映されます。"
+          }
+        }
+      }
     },
     "Check for Remote Changes" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リモートの変更を確認"
+          }
+        }
+      }
     },
     "Check for Remote Changes is set to Manually in General, so SSHadow doesn't check on its own." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「一般」で「リモートの変更を確認」が「手動」に設定されているため、SSHadowは自動では確認しません。"
+          }
+        }
+      }
     },
     "Check Open Folders Every" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開いているフォルダの確認間隔"
+          }
+        }
+      }
     },
     "Choose which events to show" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "表示するイベントを選択"
+          }
+        }
+      }
     },
     "Clear" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "消去"
+          }
+        }
+      }
     },
     "Clear private key selection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "選択した秘密鍵を消去"
+          }
+        }
+      }
     },
     "Clear Status" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "状況を消去"
+          }
+        }
+      }
     },
     "Clear the event log" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "イベントログを消去"
+          }
+        }
+      }
     },
     "Click Enable in Finder" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Finderで「有効にする」をクリック"
+          }
+        }
+      }
     },
     "Connected" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続済み"
+          }
+        }
+      }
     },
     "Connecting…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続中…"
+          }
+        }
+      }
     },
     "Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続"
+          }
+        }
+      }
     },
     "Connection lost" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続が切れました"
+          }
+        }
+      }
     },
     "Connection refused" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続が拒否されました"
+          }
+        }
+      }
     },
     "Connection timed out" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続がタイムアウトしました"
+          }
+        }
+      }
     },
     "Connection Timeout" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続タイムアウト"
+          }
+        }
+      }
     },
     "Connections" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続"
+          }
+        }
+      }
     },
     "Connections use these unless they customize their own." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続ごとにカスタマイズしない限り、これらが使用されます。"
+          }
+        }
+      }
     },
     "Connections…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続…"
+          }
+        }
+      }
     },
     "Copy" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コピー"
+          }
+        }
+      }
     },
     "Copy all events shown to the clipboard" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "表示中のすべてのイベントをクリップボードにコピー"
+          }
+        }
+      }
     },
     "Copy Command" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コマンドをコピー"
+          }
+        }
+      }
     },
     "Copy Path" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パスをコピー"
+          }
+        }
+      }
     },
     "Copy SSH Command" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHコマンドをコピー"
+          }
+        }
+      }
     },
     "Copy the selected events to the clipboard" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "選択したイベントをクリップボードにコピー"
+          }
+        }
+      }
     },
     "Customize Ignore Files" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視ファイルをカスタマイズ"
+          }
+        }
+      }
     },
     "Deselect all events" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "すべてのイベントの選択を解除"
+          }
+        }
+      }
     },
     "Diagnostic" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "診断"
+          }
+        }
+      }
     },
     "Disable / pause this connection to edit its settings." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "設定を編集するには、この接続を無効にするか一時停止してください。"
+          }
+        }
+      }
     },
     "Disabled" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無効"
+          }
+        }
+      }
     },
     "Disconnecting…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を解除中…"
+          }
+        }
+      }
     },
     "Display Name" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "表示名"
+          }
+        }
+      }
     },
     "Downloading %lld items" : {
       "localizations" : {
@@ -229,107 +654,344 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld項目をダウンロード中"
+          }
         }
       }
     },
     "Edit" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "編集"
+          }
+        }
+      }
     },
     "Edit Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を編集"
+          }
+        }
+      }
     },
     "Edit Connection…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を編集…"
+          }
+        }
+      }
     },
     "Enabled" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "有効"
+          }
+        }
+      }
     },
     "Error" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "エラー"
+          }
+        }
+      }
     },
     "Event Log" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "イベントログ"
+          }
+        }
+      }
     },
     "Events will appear here as they happen." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "イベントが発生すると、ここに表示されます。"
+          }
+        }
+      }
     },
     "Every %@" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ごと"
+          }
+        }
+      }
     },
     "Every %@ (Default)" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ごと（デフォルト）"
+          }
+        }
+      }
     },
     "File" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ファイル"
+          }
+        }
+      }
     },
     "File Name" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ファイル名"
+          }
+        }
+      }
     },
     "Filter" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "フィルタ"
+          }
+        }
+      }
     },
     "Folders open in Finder are checked more often than the rest. Checks pause once the Mac has had no keyboard or mouse activity for the time shown, and resume when you return." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Finderで開いているフォルダは、ほかのフォルダより頻繁に確認されます。キーボードやマウスの操作がない状態が表示された時間続くと確認は一時停止し、操作を再開すると再開します。"
+          }
+        }
+      }
     },
     "General" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一般"
+          }
+        }
+      }
     },
     "Host key changed" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホスト鍵が変更されました"
+          }
+        }
+      }
     },
     "Host unreachable" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホストに到達できません"
+          }
+        }
+      }
     },
     "Hostname" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホスト名"
+          }
+        }
+      }
     },
     "Hostname is required." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホスト名を入力してください。"
+          }
+        }
+      }
     },
     "How often SSHadow looks for changes made on the server. Folders open in Finder are checked more often." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowがサーバ上の変更を確認する頻度です。Finderで開いているフォルダはより頻繁に確認されます。"
+          }
+        }
+      }
     },
     "How to Fix…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "解決方法…"
+          }
+        }
+      }
     },
     "If you don't need the other copy, move it to the Trash." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "別のコピーが不要な場合は、ゴミ箱に入れてください。"
+          }
+        }
+      }
     },
     "Ignore file names can't be empty or contain slashes." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視ファイルの名前は空にできず、スラッシュを含めることもできません。"
+          }
+        }
+      }
     },
     "Ignore Files" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視ファイル"
+          }
+        }
+      }
     },
     "Info" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "情報"
+          }
+        }
+      }
     },
     "Invalid private key" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "秘密鍵が無効です"
+          }
+        }
+      }
     },
     "Levels" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "レベル"
+          }
+        }
+      }
     },
     "macOS didn't let SSHadow reach the part of it that syncs your files." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOSにより、ファイルを同期するSSHadowの機能へのアクセスが許可されませんでした。"
+          }
+        }
+      }
     },
     "Made with %@ by Koso Labs" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Koso Labsが%@を込めて制作"
+          }
+        }
+      }
     },
     "Manually" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "手動"
+          }
+        }
+      }
     },
     "Maximum Reconnect Delay" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "再接続の最大待ち時間"
+          }
+        }
+      }
     },
     "Method" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "方式"
+          }
+        }
+      }
     },
     "Mount a remote directory over SSH in Finder." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSH経由でリモートのディレクトリをFinderにマウントします。"
+          }
+        }
+      }
     },
     "New Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "新規接続"
+          }
+        }
+      }
     },
     "Newest %lld of %lld events" : {
       "localizations" : {
@@ -338,167 +1000,544 @@
             "state" : "new",
             "value" : "Newest %1$lld of %2$lld events"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%2$lld件中、最新の%1$lld件のイベント"
+          }
         }
       }
     },
     "No active transfers" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "実行中の転送はありません"
+          }
+        }
+      }
     },
     "No Connections" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続がありません"
+          }
+        }
+      }
     },
     "No Events" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "イベントがありません"
+          }
+        }
+      }
     },
     "No hostname" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ホスト名なし"
+          }
+        }
+      }
     },
     "No Matching Events" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一致するイベントがありません"
+          }
+        }
+      }
     },
     "None (Tailscale SSH)" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "なし（Tailscale SSH）"
+          }
+        }
+      }
     },
     "Nothing will be ignored." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視される項目はありません。"
+          }
+        }
+      }
     },
     "Notice" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "通知"
+          }
+        }
+      }
     },
     "Open at Login" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ログイン時に開く"
+          }
+        }
+      }
     },
     "Open Login Items…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ログイン項目を開く…"
+          }
+        }
+      }
     },
     "Other: %@" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "その他: %@"
+          }
+        }
+      }
     },
     "Passphrase" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パスフレーズ"
+          }
+        }
+      }
     },
     "Password" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パスワード"
+          }
+        }
+      }
     },
     "Password is required." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "パスワードを入力してください。"
+          }
+        }
+      }
     },
     "Pause" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一時停止"
+          }
+        }
+      }
     },
     "Pause Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を一時停止"
+          }
+        }
+      }
     },
     "Pause Open Folder Checks After" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開いているフォルダの確認を一時停止するまでの時間"
+          }
+        }
+      }
     },
     "Pause Remote Change Checks After" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リモートの変更の確認を一時停止するまでの時間"
+          }
+        }
+      }
     },
     "Paused" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一時停止中"
+          }
+        }
+      }
     },
     "Port" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ポート"
+          }
+        }
+      }
     },
     "Private Key" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "秘密鍵"
+          }
+        }
+      }
     },
     "Private key is invalid or the passphrase is incorrect." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "秘密鍵が無効か、パスフレーズが正しくありません。"
+          }
+        }
+      }
     },
     "Private key is required." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "秘密鍵を選択してください。"
+          }
+        }
+      }
     },
     "Quit SSHadow" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowを終了"
+          }
+        }
+      }
     },
     "Reconnect" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "再接続"
+          }
+        }
+      }
     },
     "Remote Path" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リモートパス"
+          }
+        }
+      }
     },
     "Remote path does not exist" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リモートパスが存在しません"
+          }
+        }
+      }
     },
     "Remote path is not a directory" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リモートパスがディレクトリではありません"
+          }
+        }
+      }
     },
     "Remove" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "削除"
+          }
+        }
+      }
     },
     "Remove Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を削除"
+          }
+        }
+      }
     },
     "Remove Connection?" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を削除しますか？"
+          }
+        }
+      }
     },
     "Remove Ignore File" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無視ファイルを削除"
+          }
+        }
+      }
     },
     "Report an Issue" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "問題を報告"
+          }
+        }
+      }
     },
     "Required" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "必須"
+          }
+        }
+      }
     },
     "Resume Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を再開"
+          }
+        }
+      }
     },
     "Resume the connection from the SSHadow menu." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowメニューから接続を再開します。"
+          }
+        }
+      }
     },
     "Run this command in Terminal:" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“ターミナル”で次のコマンドを実行します:"
+          }
+        }
+      }
     },
     "Search" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "検索"
+          }
+        }
+      }
     },
     "Select a Connection" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を選択"
+          }
+        }
+      }
     },
     "Select All" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "すべてを選択"
+          }
+        }
+      }
     },
     "Select all events shown" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "表示中のすべてのイベントを選択"
+          }
+        }
+      }
     },
     "Select None" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "選択を解除"
+          }
+        }
+      }
     },
     "Select Private Key…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "秘密鍵を選択…"
+          }
+        }
+      }
     },
     "Settings…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "設定…"
+          }
+        }
+      }
     },
     "Show in Finder" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Finderに表示"
+          }
+        }
+      }
     },
     "SSHadow can't connect to its extension" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowが機能拡張に接続できません"
+          }
+        }
+      }
     },
     "SSHadow Can't Connect to Its Extension" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowが機能拡張に接続できません"
+          }
+        }
+      }
     },
     "SSHadow will look for these files in every folder and ignore items matching their patterns. When files disagree, the one lower in the list wins. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowはすべてのフォルダでこれらのファイルを探し、そのパターンに一致する項目を無視します。ファイル同士の内容が食い違う場合は、リストの下にあるファイルが優先されます。無視ファイルは[gitignoreの構文](https://git-scm.com/docs/gitignore#_pattern_format)を使用します。"
+          }
+        }
+      }
     },
     "SSHadow will look for this file in every folder and ignore items matching its patterns. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadowはすべてのフォルダでこのファイルを探し、そのパターンに一致する項目を無視します。無視ファイルは[gitignoreの構文](https://git-scm.com/docs/gitignore#_pattern_format)を使用します。"
+          }
+        }
+      }
     },
     "Status" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "状況"
+          }
+        }
+      }
     },
     "Sync" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "同期"
+          }
+        }
+      }
     },
     "The copy at %@ is syncing your folders instead of this one, so SSHadow can't sync them." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@にあるコピーがこのコピーの代わりにフォルダを同期しているため、SSHadowは同期できません。"
+          }
+        }
+      }
     },
     "The selected file isn't a readable private key." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "選択したファイルは読み込み可能な秘密鍵ではありません。"
+          }
+        }
+      }
     },
     "The server at %@ identified itself with a different key than before. This happens when the server is reinstalled or its keys are regenerated, but it can also mean someone is intercepting the connection. Only trust the new key if you expected this change.\n\nNew key fingerprint:\n%@" : {
       "localizations" : {
@@ -507,41 +1546,124 @@
             "state" : "new",
             "value" : "The server at %1$@ identified itself with a different key than before. This happens when the server is reinstalled or its keys are regenerated, but it can also mean someone is intercepting the connection. Only trust the new key if you expected this change.\n\nNew key fingerprint:\n%2$@"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@のサーバが以前とは異なる鍵を提示しました。これはサーバが再インストールされたり鍵が再生成されたりした場合に起こりますが、第三者が接続を傍受している可能性もあります。この変更に心当たりがある場合にのみ、新しい鍵を信頼してください。\n\n新しい鍵のフィンガープリント:\n%2$@"
+          }
         }
       }
     },
     "The server's host key hasn't been checked yet." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サーバのホスト鍵はまだ確認されていません。"
+          }
+        }
+      }
     },
     "The timeout is how long SSHadow waits for a server to respond, both when connecting and before treating an unresponsive connection as lost. After a connection drops, SSHadow retries with growing delays, up to the maximum." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "タイムアウトは、接続時と、応答のない接続を切断されたとみなすまでに、SSHadowがサーバの応答を待つ時間です。接続が切れると、SSHadowは最大待ち時間まで間隔を広げながら再接続を試みます。"
+          }
+        }
+      }
     },
     "These are SSHadow's defaults." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "これらはSSHadowのデフォルトです。"
+          }
+        }
+      }
     },
     "These are the defaults from Settings." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "これらは設定のデフォルトです。"
+          }
+        }
+      }
     },
     "This private key requires a passphrase." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "この秘密鍵にはパスフレーズが必要です。"
+          }
+        }
+      }
     },
     "This restarts the part of macOS that syncs files, which briefly interrupts apps like iCloud Drive." : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ファイルを同期するmacOSの機能が再起動されるため、iCloud Driveなどのアプリが一時的に中断されます。"
+          }
+        }
+      }
     },
     "Transfers" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "転送"
+          }
+        }
+      }
     },
     "Trust and Reconnect" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "信頼して再接続"
+          }
+        }
+      }
     },
     "Trust New Key…" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "新しい鍵を信頼…"
+          }
+        }
+      }
     },
     "Trust the New Host Key?" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "新しいホスト鍵を信頼しますか？"
+          }
+        }
+      }
     },
     "Unknown host" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不明なホストです"
+          }
+        }
+      }
     },
     "Uploading %lld items" : {
       "localizations" : {
@@ -562,17 +1684,44 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld項目をアップロード中"
+          }
         }
       }
     },
     "Username" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ユーザ名"
+          }
+        }
+      }
     },
     "Version %@" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "バージョン %@"
+          }
+        }
+      }
     },
     "Warning" : {
-
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "警告"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

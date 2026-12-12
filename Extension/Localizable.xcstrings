@@ -1,0 +1,61 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "It will be deleted from the server and kept only where you’re moving it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "この項目はサーバから削除され、移動先にのみ残ります。"
+          }
+        }
+      }
+    },
+    "Move" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "移動"
+          }
+        }
+      }
+    },
+    "Move %@ items off the server?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@個の項目をサーバから移動しますか？"
+          }
+        }
+      }
+    },
+    "Move “%@” off the server?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「%@」をサーバから移動しますか？"
+          }
+        }
+      }
+    },
+    "They will be deleted from the server and kept only where you’re moving them." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "これらの項目はサーバから削除され、移動先にのみ残ります。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
