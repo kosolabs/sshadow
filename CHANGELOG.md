@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.8.0](https://github.com/kosolabs/sshadow/compare/v1.7.0...v1.8.0) (2026-12-12)
+
+
+### Features
+
+* guide new users to the Enable button in Finder ([#545](https://github.com/kosolabs/sshadow/issues/545)) ([3b1bf9d](https://github.com/kosolabs/sshadow/commit/3b1bf9db8a005350cee08725234ff46758511ac9))
+* translate SSHadow into Japanese ([#555](https://github.com/kosolabs/sshadow/issues/555)) ([d65eee0](https://github.com/kosolabs/sshadow/commit/d65eee0c58945bd7aad69c47bf2cd51c09d30f28)), closes [#550](https://github.com/kosolabs/sshadow/issues/550)
+* warn before moving items out of SSHadow in Finder ([#551](https://github.com/kosolabs/sshadow/issues/551)) ([234431e](https://github.com/kosolabs/sshadow/commit/234431ece13c3510862e2eef1eae2ce24fab060d)), closes [#531](https://github.com/kosolabs/sshadow/issues/531)
+
+
+### Bug Fixes
+
+* accept Finder tags and extended attributes without a fault ([#552](https://github.com/kosolabs/sshadow/issues/552)) ([0fc67b4](https://github.com/kosolabs/sshadow/commit/0fc67b4a676ee5cd3c936ea5c54fe55bef23865a)), closes [#533](https://github.com/kosolabs/sshadow/issues/533)
+* ask for confirmation before removing a connection ([#544](https://github.com/kosolabs/sshadow/issues/544)) ([3c4bf93](https://github.com/kosolabs/sshadow/commit/3c4bf939707fca7ca240cc766029c55be8df6f01))
+* ask for the hostname first when adding a connection ([#542](https://github.com/kosolabs/sshadow/issues/542)) ([521a4ab](https://github.com/kosolabs/sshadow/commit/521a4abd040ab6514d79ec73a8c0a722201c29d6))
+* keep files that are only on this Mac when a connection is turned off ([#546](https://github.com/kosolabs/sshadow/issues/546)) ([e74df1a](https://github.com/kosolabs/sshadow/commit/e74df1ad709be384dae51af429e23bd70a195108))
+* stop logging "No changes on server" in the Event Log ([#553](https://github.com/kosolabs/sshadow/issues/553)) ([2648436](https://github.com/kosolabs/sshadow/commit/2648436e2504d720d407ec2ed1a781b172a87533))
+
 ## [1.7.0](https://github.com/kosolabs/sshadow/compare/v1.6.1...v1.7.0) (2026-12-10)
 
 
