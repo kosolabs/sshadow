@@ -3,6 +3,12 @@
   "strings" : {
     "“%@” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“%@” y sus archivos descargados se eliminarán de este Mac. Los archivos que solo están en este Mac, como los archivos ignorados, se moverán a una carpeta y se mostrarán en el Finder. Los archivos del servidor no se verán afectados."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -13,6 +19,12 @@
     },
     "(optional)" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "(opcional)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -23,6 +35,12 @@
     },
     "%@ (Default)" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ (predeterminado)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -39,6 +57,12 @@
             "value" : "%1$@. Reconnecting in %2$llds…"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@. Reconectando en %2$lld s…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -49,6 +73,12 @@
     },
     "%@. Reconnecting…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@. Reconectando…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -59,6 +89,12 @@
     },
     "%@/s" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@/s"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -69,6 +105,24 @@
     },
     "%lld cancelled" : {
       "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld cancelada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld canceladas"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -97,6 +151,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld evento"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld eventos"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -107,6 +179,24 @@
     },
     "%lld finished" : {
       "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld completada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld completadas"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -117,6 +207,12 @@
     },
     "%lld." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -127,6 +223,12 @@
     },
     "22 (default)" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "22 (predeterminado)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -137,6 +239,12 @@
     },
     "A copy opened from Downloads or a disk image is syncing your folders instead of this one, so SSHadow can't sync them." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Una copia abierta desde Descargas o desde una imagen de disco está sincronizando tus carpetas en lugar de esta, por lo que SSHadow no puede sincronizarlas."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -147,6 +255,12 @@
     },
     "About SSHadow" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Acerca de SSHadow"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -157,6 +271,12 @@
     },
     "Add Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -167,6 +287,12 @@
     },
     "Add Ignore File" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir archivo de exclusión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -177,6 +303,12 @@
     },
     "Add Your First Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añade tu primera conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -187,6 +319,12 @@
     },
     "Advanced" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avanzado"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -197,6 +335,12 @@
     },
     "Allow SSHadow in Login Items to finish turning this on." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Permite SSHadow en Ítems de inicio de sesión para terminar de activar esta opción."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -207,6 +351,12 @@
     },
     "Authentication" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Autenticación"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -217,6 +367,12 @@
     },
     "Authentication failed" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error de autenticación"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -227,6 +383,12 @@
     },
     "Build %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Compilación %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -237,6 +399,12 @@
     },
     "Can't Connect" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se puede conectar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -247,6 +415,12 @@
     },
     "Cancel" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -257,6 +431,12 @@
     },
     "Cancel Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -267,6 +447,12 @@
     },
     "Cancelled" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -277,6 +463,12 @@
     },
     "Categories" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Categorías"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -287,6 +479,12 @@
     },
     "Change the filter to show more events." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cambia el filtro para mostrar más eventos."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -297,6 +495,12 @@
     },
     "Changes apply the next time a connection starts. To apply them now, turn the connection off and on again in Connections." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios se aplicarán la próxima vez que se inicie una conexión. Para aplicarlos ahora, desactiva la conexión y vuelve a activarla en Conexiones."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -307,6 +511,12 @@
     },
     "Changes made on the server appear when you choose Check for Remote Changes in the menu bar." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los cambios realizados en el servidor aparecen cuando seleccionas “Comprobar cambios remotos” en la barra de menús."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -317,6 +527,12 @@
     },
     "Check for Remote Changes" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprobar cambios remotos"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -327,6 +543,12 @@
     },
     "Check for Remote Changes is set to Manually in General, so SSHadow doesn't check on its own." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“Comprobar cambios remotos” está en “Manualmente” en General, así que SSHadow no comprueba nada por su cuenta."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -337,6 +559,12 @@
     },
     "Check Open Folders Every" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprobar carpetas abiertas cada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -347,6 +575,12 @@
     },
     "Choose which events to show" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige qué eventos mostrar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -357,6 +591,12 @@
     },
     "Clear" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -367,6 +607,12 @@
     },
     "Clear private key selection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar la clave privada seleccionada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -377,6 +623,12 @@
     },
     "Clear Status" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar estado"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -387,6 +639,12 @@
     },
     "Clear the event log" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar el registro de eventos"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -397,6 +655,12 @@
     },
     "Click Enable in Finder" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Haz clic en “Activar” en el Finder"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -407,6 +671,12 @@
     },
     "Connected" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -417,6 +687,12 @@
     },
     "Connecting…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectando…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -427,6 +703,12 @@
     },
     "Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -437,6 +719,12 @@
     },
     "Connection lost" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión perdida"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -447,6 +735,12 @@
     },
     "Connection refused" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión rechazada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -457,6 +751,12 @@
     },
     "Connection timed out" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo de conexión agotado"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -467,6 +767,12 @@
     },
     "Connection Timeout" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo de espera de conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -477,6 +783,12 @@
     },
     "Connections" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexiones"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -487,6 +799,12 @@
     },
     "Connections use these unless they customize their own." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las conexiones usan estos archivos a menos que personalicen los suyos."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -497,6 +815,12 @@
     },
     "Connections…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexiones…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -507,6 +831,12 @@
     },
     "Copy" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -517,6 +847,12 @@
     },
     "Copy all events shown to the clipboard" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar todos los eventos mostrados al portapapeles"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -527,6 +863,12 @@
     },
     "Copy Command" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar comando"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -537,6 +879,12 @@
     },
     "Copy Path" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar ruta"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -547,6 +895,12 @@
     },
     "Copy SSH Command" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar comando SSH"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -557,6 +911,12 @@
     },
     "Copy the selected events to the clipboard" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copiar los eventos seleccionados al portapapeles"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -567,6 +927,12 @@
     },
     "Customize Ignore Files" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Personalizar archivos de exclusión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -577,6 +943,12 @@
     },
     "Deselect all events" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Anular la selección de todos los eventos"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -587,6 +959,12 @@
     },
     "Diagnostic" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Diagnóstico"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -597,6 +975,12 @@
     },
     "Disable / pause this connection to edit its settings." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactiva o pausa esta conexión para editar sus ajustes."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -607,6 +991,12 @@
     },
     "Disabled" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactivada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -617,6 +1007,12 @@
     },
     "Disconnecting…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desconectando…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -627,6 +1023,12 @@
     },
     "Display Name" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre visible"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -655,6 +1057,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Descargando %lld ítem"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Descargando %lld ítems"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -665,6 +1085,12 @@
     },
     "Edit" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -675,6 +1101,12 @@
     },
     "Edit Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -685,6 +1117,12 @@
     },
     "Edit Connection…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Editar conexión…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -695,6 +1133,12 @@
     },
     "Enabled" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -705,6 +1149,12 @@
     },
     "Error" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -715,6 +1165,12 @@
     },
     "Event Log" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Registro de eventos"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -725,6 +1181,12 @@
     },
     "Events will appear here as they happen." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los eventos aparecerán aquí a medida que ocurran."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -735,6 +1197,12 @@
     },
     "Every %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -745,6 +1213,12 @@
     },
     "Every %@ (Default)" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cada %@ (predeterminado)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -755,6 +1229,12 @@
     },
     "File" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Archivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -765,6 +1245,12 @@
     },
     "File Name" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre de archivo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -775,6 +1261,12 @@
     },
     "Filter" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filtrar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -785,6 +1277,12 @@
     },
     "Folders open in Finder are checked more often than the rest. Checks pause once the Mac has had no keyboard or mouse activity for the time shown, and resume when you return." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las carpetas abiertas en el Finder se comprueban con más frecuencia que el resto. Las comprobaciones se pausan cuando el Mac lleva el tiempo indicado sin actividad del teclado ni del ratón, y se reanudan cuando vuelves."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -795,6 +1293,12 @@
     },
     "General" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "General"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -805,6 +1309,12 @@
     },
     "Host key changed" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La clave del host ha cambiado"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -815,6 +1325,12 @@
     },
     "Host unreachable" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Host inaccesible"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -825,6 +1341,12 @@
     },
     "Hostname" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre del host"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -835,6 +1357,12 @@
     },
     "Hostname is required." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El nombre del host es obligatorio."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -845,6 +1373,12 @@
     },
     "How often SSHadow looks for changes made on the server. Folders open in Finder are checked more often." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con qué frecuencia busca SSHadow cambios realizados en el servidor. Las carpetas abiertas en el Finder se comprueban con más frecuencia."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -855,6 +1389,12 @@
     },
     "How to Fix…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cómo solucionarlo…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -865,6 +1405,12 @@
     },
     "If you don't need the other copy, move it to the Trash." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si no necesitas la otra copia, trasládala a la Papelera."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -875,6 +1421,12 @@
     },
     "Ignore file names can't be empty or contain slashes." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los nombres de los archivos de exclusión no pueden estar vacíos ni contener barras."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -885,6 +1437,12 @@
     },
     "Ignore Files" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Archivos de exclusión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -895,6 +1453,12 @@
     },
     "Info" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Información"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -905,6 +1469,12 @@
     },
     "Invalid private key" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clave privada no válida"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -915,6 +1485,12 @@
     },
     "Levels" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Niveles"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -925,6 +1501,12 @@
     },
     "macOS didn't let SSHadow reach the part of it that syncs your files." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "macOS no ha permitido que SSHadow acceda a la parte de la app que sincroniza tus archivos."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -935,6 +1517,12 @@
     },
     "Made with %@ by Koso Labs" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hecho con %@ por Koso Labs"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -945,6 +1533,12 @@
     },
     "Manually" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Manualmente"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -955,6 +1549,12 @@
     },
     "Maximum Reconnect Delay" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Espera máxima para reconectar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -965,6 +1565,12 @@
     },
     "Method" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Método"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -975,6 +1581,12 @@
     },
     "Mount a remote directory over SSH in Finder." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Monta un directorio remoto en el Finder mediante SSH."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -985,6 +1597,12 @@
     },
     "New Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nueva conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1001,6 +1619,12 @@
             "value" : "Newest %1$lld of %2$lld events"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los %1$lld eventos más recientes de %2$lld"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1011,6 +1635,12 @@
     },
     "No active transfers" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay transferencias activas"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1021,6 +1651,12 @@
     },
     "No Connections" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay conexiones"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1031,6 +1667,12 @@
     },
     "No Events" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay eventos"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1041,6 +1683,12 @@
     },
     "No hostname" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin nombre de host"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1051,6 +1699,12 @@
     },
     "No Matching Events" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay eventos coincidentes"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1061,6 +1715,12 @@
     },
     "None (Tailscale SSH)" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ninguno (Tailscale SSH)"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1071,6 +1731,12 @@
     },
     "Nothing will be ignored." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ignorará nada."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1081,6 +1747,12 @@
     },
     "Notice" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aviso"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1091,6 +1763,12 @@
     },
     "Open at Login" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir al iniciar sesión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1101,6 +1779,12 @@
     },
     "Open Login Items…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abrir Ítems de inicio de sesión…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1111,6 +1795,12 @@
     },
     "Other: %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Otro: %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1121,6 +1811,12 @@
     },
     "Passphrase" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Frase de contraseña"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1131,6 +1827,12 @@
     },
     "Password" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Contraseña"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1141,6 +1843,12 @@
     },
     "Password is required." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La contraseña es obligatoria."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1151,6 +1859,12 @@
     },
     "Pause" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1161,6 +1875,12 @@
     },
     "Pause Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1171,6 +1891,12 @@
     },
     "Pause Open Folder Checks After" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar la comprobación de carpetas abiertas tras"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1181,6 +1907,12 @@
     },
     "Pause Remote Change Checks After" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausar la comprobación de cambios remotos tras"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1191,6 +1923,12 @@
     },
     "Paused" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En pausa"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1201,6 +1939,12 @@
     },
     "Port" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Puerto"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1211,6 +1955,12 @@
     },
     "Private Key" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clave privada"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1221,6 +1971,12 @@
     },
     "Private key is invalid or the passphrase is incorrect." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La clave privada no es válida o la frase de contraseña es incorrecta."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1231,6 +1987,12 @@
     },
     "Private key is required." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La clave privada es obligatoria."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1241,6 +2003,12 @@
     },
     "Quit SSHadow" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Salir de SSHadow"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1251,6 +2019,12 @@
     },
     "Reconnect" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reconectar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1261,6 +2035,12 @@
     },
     "Remote Path" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ruta remota"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1271,6 +2051,12 @@
     },
     "Remote path does not exist" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La ruta remota no existe"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1281,6 +2067,12 @@
     },
     "Remote path is not a directory" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La ruta remota no es un directorio"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1291,6 +2083,12 @@
     },
     "Remove" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1301,6 +2099,12 @@
     },
     "Remove Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1311,6 +2115,12 @@
     },
     "Remove Connection?" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Eliminar la conexión?"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1321,6 +2131,12 @@
     },
     "Remove Ignore File" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar archivo de exclusión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1331,6 +2147,12 @@
     },
     "Report an Issue" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Informar de un problema"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1341,6 +2163,12 @@
     },
     "Required" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Obligatoria"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1351,6 +2179,12 @@
     },
     "Resume Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanudar conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1361,6 +2195,12 @@
     },
     "Resume the connection from the SSHadow menu." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reanuda la conexión desde el menú de SSHadow."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1371,6 +2211,12 @@
     },
     "Run this command in Terminal:" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ejecuta este comando en Terminal:"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1381,6 +2227,12 @@
     },
     "Search" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Buscar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1391,6 +2243,12 @@
     },
     "Select a Connection" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selecciona una conexión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1401,6 +2259,12 @@
     },
     "Select All" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar todo"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1411,6 +2275,12 @@
     },
     "Select all events shown" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar todos los eventos mostrados"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1421,6 +2291,12 @@
     },
     "Select None" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No seleccionar ninguno"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1431,6 +2307,12 @@
     },
     "Select Private Key…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seleccionar clave privada…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1441,6 +2323,12 @@
     },
     "Settings…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ajustes…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1451,6 +2339,12 @@
     },
     "Show in Finder" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar en el Finder"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1461,6 +2355,12 @@
     },
     "SSHadow can't connect to its extension" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadow no puede conectarse con su extensión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1471,6 +2371,12 @@
     },
     "SSHadow Can't Connect to Its Extension" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadow no puede conectarse con su extensión"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1481,6 +2387,12 @@
     },
     "SSHadow will look for these files in every folder and ignore items matching their patterns. When files disagree, the one lower in the list wins. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadow buscará estos archivos en cada carpeta e ignorará los ítems que coincidan con sus patrones. Si los archivos no coinciden entre sí, prevalece el que está más abajo en la lista. Los archivos de exclusión usan la [sintaxis de gitignore](https://git-scm.com/docs/gitignore#_pattern_format)."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1491,6 +2403,12 @@
     },
     "SSHadow will look for this file in every folder and ignore items matching its patterns. Ignore files use [gitignore syntax](https://git-scm.com/docs/gitignore#_pattern_format)." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SSHadow buscará este archivo en cada carpeta e ignorará los ítems que coincidan con sus patrones. Los archivos de exclusión usan la [sintaxis de gitignore](https://git-scm.com/docs/gitignore#_pattern_format)."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1501,6 +2419,12 @@
     },
     "Status" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estado"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1511,6 +2435,12 @@
     },
     "Sync" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sincronización"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1521,6 +2451,12 @@
     },
     "The copy at %@ is syncing your folders instead of this one, so SSHadow can't sync them." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La copia ubicada en %@ está sincronizando tus carpetas en lugar de esta, por lo que SSHadow no puede sincronizarlas."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1531,6 +2467,12 @@
     },
     "The selected file isn't a readable private key." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El archivo seleccionado no es una clave privada legible."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1547,6 +2489,12 @@
             "value" : "The server at %1$@ identified itself with a different key than before. This happens when the server is reinstalled or its keys are regenerated, but it can also mean someone is intercepting the connection. Only trust the new key if you expected this change.\n\nNew key fingerprint:\n%2$@"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El servidor de %1$@ se ha identificado con una clave distinta a la anterior. Esto ocurre cuando se reinstala el servidor o se regeneran sus claves, pero también puede significar que alguien está interceptando la conexión. Confía en la nueva clave solo si esperabas este cambio.\n\nHuella de la nueva clave:\n%2$@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1557,6 +2505,12 @@
     },
     "The server's host key hasn't been checked yet." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aún no se ha comprobado la clave del host del servidor."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1567,6 +2521,12 @@
     },
     "The timeout is how long SSHadow waits for a server to respond, both when connecting and before treating an unresponsive connection as lost. After a connection drops, SSHadow retries with growing delays, up to the maximum." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El tiempo de espera es lo que SSHadow espera a que responda un servidor, tanto al conectarse como antes de dar por perdida una conexión que no responde. Si se pierde una conexión, SSHadow vuelve a intentarlo con esperas cada vez mayores, hasta el máximo."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1577,6 +2537,12 @@
     },
     "These are SSHadow's defaults." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estos son los valores predeterminados de SSHadow."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1587,6 +2553,12 @@
     },
     "These are the defaults from Settings." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estos son los valores predeterminados de Ajustes."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1597,6 +2569,12 @@
     },
     "This private key requires a passphrase." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta clave privada requiere una frase de contraseña."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1607,6 +2585,12 @@
     },
     "This restarts the part of macOS that syncs files, which briefly interrupts apps like iCloud Drive." : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esto reinicia la parte de macOS que sincroniza archivos, lo que interrumpe brevemente apps como iCloud Drive."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1617,6 +2601,12 @@
     },
     "Transfers" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transferencias"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1627,6 +2617,12 @@
     },
     "Trust and Reconnect" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Confiar y reconectar"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1637,6 +2633,12 @@
     },
     "Trust New Key…" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Confiar en la nueva clave…"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1647,6 +2649,12 @@
     },
     "Trust the New Host Key?" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Confiar en la nueva clave del host?"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1657,6 +2665,12 @@
     },
     "Unknown host" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Host desconocido"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1685,6 +2699,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Subiendo %lld ítem"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Subiendo %lld ítems"
+                }
+              }
+            }
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1695,6 +2727,12 @@
     },
     "Username" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nombre de usuario"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1705,6 +2743,12 @@
     },
     "Version %@" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Versión %@"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1715,6 +2759,12 @@
     },
     "Warning" : {
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Advertencia"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
