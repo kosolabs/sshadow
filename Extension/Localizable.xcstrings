@@ -10,6 +10,12 @@
             "value" : "Se eliminará del servidor y solo se conservará donde lo estás moviendo."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il sera supprimé du serveur et conservé uniquement à l’emplacement de destination."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -25,6 +31,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mover"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Déplacer"
           }
         },
         "ja" : {
@@ -44,6 +56,12 @@
             "value" : "¿Sacar %@ ítems del servidor?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retirer %@ éléments du serveur ?"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -61,6 +79,12 @@
             "value" : "¿Sacar “%@” del servidor?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Retirer « %@ » du serveur ?"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -76,6 +100,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Se eliminarán del servidor y solo se conservarán donde los estás moviendo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ils seront supprimés du serveur et conservés uniquement à l’emplacement de destination."
           }
         },
         "ja" : {
