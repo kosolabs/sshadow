@@ -34,6 +34,9 @@ jobs:
         provisioning-profile-app: ${{ secrets.PROVISIONING_PROFILE_APP }}
         provisioning-profile-extension: ${{ secrets.PROVISIONING_PROFILE_EXTENSION }}
 
+    - name: Install the Rust toolchain
+      run: ./ci_scripts/install_rust.sh
+
     - name: Build Developer ID app
       env:
         APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
