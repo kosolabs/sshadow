@@ -51,6 +51,9 @@ jobs:
         number="$(./ci_scripts/xcode_cloud_build_number.py "$(git rev-parse HEAD)")"
         echo "number=$number" >> "$GITHUB_OUTPUT"
 
+    - name: Install the Rust toolchain
+      run: ./ci_scripts/install_rust.sh
+
     - name: Build, sign, and notarize DMG
       env:
         BUILD_NUMBER: ${{ steps.build-number.outputs.number }}
