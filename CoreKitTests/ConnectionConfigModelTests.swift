@@ -211,6 +211,23 @@ struct ConnectionConfigModelTests {
         #expect(config.maxReconnectDelay == .seconds(300))
     }
 
+    @Test func connectionsUseTheAgentOnlyWhenTurnedOn() throws {
+        let model = ConnectionConfigModel(host: "example.com")
+        model.trustHostKey(unrelatedHostKey)
+        let config = {
+            try ConnectionConfig(
+                from: model,
+                settings: SettingsModel(),
+                authMethod: .password("secret")
+            )
+        }
+        #expect(try !config().usesAgent)
+
+        model.usesAgent = true
+
+        #expect(try config().usesAgent)
+    }
+
     @Test func manualSyncLeavesTheConfigWithoutPolling() throws {
         let settings = SettingsModel()
         settings.pollsAutomatically = false

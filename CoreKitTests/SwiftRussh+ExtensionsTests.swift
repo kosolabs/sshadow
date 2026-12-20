@@ -20,6 +20,7 @@ import XPC
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -41,6 +42,7 @@ import XPC
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -64,6 +66,7 @@ import XPC
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(1),
             maxReconnectDelay: .seconds(60)
@@ -178,6 +181,7 @@ extension TestSandbox {
             authMethod: authMethod ?? base.authMethod,
             ignoreFilenames: base.ignoreFilenames,
             hostKey: hostKey ?? base.hostKey,
+            usesAgent: base.usesAgent,
             poll: base.poll,
             connectTimeout: base.connectTimeout,
             maxReconnectDelay: base.maxReconnectDelay

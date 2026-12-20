@@ -1,6 +1,72 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Experimental" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Experimental"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Expérimental"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "実験的機能"
+          }
+        }
+      }
+    },
+    "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Instala un programa auxiliar en ~/.cache/sshadow en el servidor, que SSHadow ejecuta junto con SFTP. Al desactivarlo, el programa auxiliar sigue instalado; elimina la carpeta para quitarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installe un programme d’assistance dans ~/.cache/sshadow sur le serveur, que SSHadow exécute en parallèle de SFTP. Le désactiver laisse le programme installé ; supprimez le dossier pour le retirer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サーバの~/.cache/sshadowにヘルパープログラムをインストールし、SSHadowがSFTPと併用して実行します。オフにしてもヘルパーはインストールされたままです。削除するにはフォルダを削除してください。"
+          }
+        }
+      }
+    },
+    "Server Agent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agente del servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Agent serveur"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サーバエージェント"
+          }
+        }
+      }
+    },
     "“%@” and its downloaded files will be removed from this Mac. Files that are only on this Mac, such as ignored files, will be moved to a folder and shown in Finder. Files on the server aren't affected." : {
       "localizations" : {
         "es" : {

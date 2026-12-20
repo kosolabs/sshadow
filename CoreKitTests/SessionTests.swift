@@ -87,6 +87,7 @@ extension TestSandbox {
             config: config,
             ssh: ssh,
             sftp: sftp,
+            agentInstall: agentInstall,
             db: db,
             groupUrl: url(in: .group),
             changesDetectedHandler: {},
@@ -1210,6 +1211,7 @@ struct SessionTests {
 
             try await confirmation { called in
                 let provider = try await Session.provider(
+                    agentInstall: sandbox.agentInstall,
                     domainDb: DomainDB.open(
                         config: ModelConfiguration(isStoredInMemoryOnly: true)
                     ),
@@ -1239,6 +1241,7 @@ struct SessionTests {
             let config = try sandbox.config
             let store = sandbox.materializedItems
             let provider = try await Session.provider(
+                agentInstall: sandbox.agentInstall,
                 domainDb: DomainDB.open(
                     config: ModelConfiguration(isStoredInMemoryOnly: true)
                 ),

@@ -40,6 +40,7 @@ public struct ConnectionConfig: Message, CustomStringConvertible {
     public let authMethod: AuthMethod
     public let ignoreFilenames: [String]
     public let hostKey: SSHHostKey
+    public let usesAgent: Bool
     public let poll: PollSettings?
     public let connectTimeout: Duration
     public let maxReconnectDelay: Duration
@@ -54,6 +55,7 @@ public struct ConnectionConfig: Message, CustomStringConvertible {
         authMethod: AuthMethod,
         ignoreFilenames: [String],
         hostKey: SSHHostKey,
+        usesAgent: Bool,
         poll: PollSettings?,
         connectTimeout: Duration,
         maxReconnectDelay: Duration,
@@ -70,6 +72,7 @@ public struct ConnectionConfig: Message, CustomStringConvertible {
             seen.insert($0).inserted
         }
         self.hostKey = hostKey
+        self.usesAgent = usesAgent
         self.poll = poll
         self.connectTimeout = connectTimeout
         self.maxReconnectDelay = maxReconnectDelay
@@ -102,6 +105,7 @@ public struct ConnectionConfig: Message, CustomStringConvertible {
             "url: \(url)",
             "authMethod: \(authMethod)",
             "ignoreFilenames: \(ignoreFilenames)",
+            "usesAgent: \(usesAgent)",
             "poll: \(poll.map(String.init(describing:)) ?? "manual")",
             "connectTimeout: \(connectTimeout)",
             "maxReconnectDelay: \(maxReconnectDelay)",

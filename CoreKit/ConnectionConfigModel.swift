@@ -35,6 +35,7 @@ public class ConnectionConfigModel: CustomStringConvertible {
     public var bookmark: Data?
     public var ignoreFilenames: [String]?
     public var hostKey: String?
+    public var usesAgent: Bool?
 
     public init(
         id: UUID = UUID(),
@@ -109,6 +110,12 @@ public class ConnectionConfigModel: CustomStringConvertible {
         ignoreFilenames ?? settings.effectiveIgnoreFilenames
     }
 
+    public static let defaultUsesAgent = false
+
+    public var effectiveUsesAgent: Bool {
+        usesAgent ?? Self.defaultUsesAgent
+    }
+
     public var description: String {
         let fields = [
             "id: \(id)",
@@ -117,6 +124,7 @@ public class ConnectionConfigModel: CustomStringConvertible {
             "url: \(url)",
             "authMethod: \(authMethod)",
             "ignoreFilenames: \(ignoreFilenames.map(String.init(describing:)) ?? "default")",
+            "usesAgent: \(usesAgent.map(String.init(describing:)) ?? "default")",
         ]
         return "ConnectionProfile(\(fields.joined(separator: ", ")))"
     }
@@ -492,6 +500,7 @@ extension ConnectionConfig {
             authMethod: authMethod,
             ignoreFilenames: profile.effectiveIgnoreFilenames(settings: settings),
             hostKey: hostKey,
+            usesAgent: profile.effectiveUsesAgent,
             poll: settings.effectivePoll,
             connectTimeout: settings.effectiveConnectTimeout,
             maxReconnectDelay: settings.effectiveMaxReconnectDelay
