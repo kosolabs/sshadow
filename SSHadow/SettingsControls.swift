@@ -20,6 +20,21 @@ struct DurationPicker: View {
     }
 }
 
+struct OnOffPicker: View {
+    let title: LocalizedStringKey
+    @Binding var isOn: Bool?
+    let defaultValue: Bool
+
+    var body: some View {
+        Picker(title, selection: $isOn) {
+            Text(defaultValue ? "Default (On)" : "Default (Off)")
+                .tag(Bool?.none)
+            Text("On").tag(Bool?.some(true))
+            Text("Off").tag(Bool?.some(false))
+        }
+    }
+}
+
 struct AppliesOnRestartNote: View {
     var body: some View {
         Label(

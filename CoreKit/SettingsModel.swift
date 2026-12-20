@@ -11,6 +11,7 @@ public class SettingsModel {
     public var watchedPollIdleThresholdSeconds: Int?
     public var connectTimeoutSeconds: Int?
     public var maxReconnectDelaySeconds: Int?
+    public var usesAgent: Bool?
 
     public init() {}
 }
@@ -26,6 +27,7 @@ extension SettingsModel {
     public static let defaultWatchedPollIdleThreshold: Duration = .seconds(120)
     public static let defaultConnectTimeout: Duration = .seconds(60)
     public static let defaultMaxReconnectDelay: Duration = .seconds(60)
+    public static let defaultUsesAgent = false
 }
 
 // MARK: - Effective Values
@@ -62,6 +64,10 @@ extension SettingsModel {
 
     public var effectiveMaxReconnectDelay: Duration {
         duration(maxReconnectDelaySeconds) ?? Self.defaultMaxReconnectDelay
+    }
+
+    public var effectiveUsesAgent: Bool {
+        usesAgent ?? Self.defaultUsesAgent
     }
 
     public var effectivePoll: PollSettings? {

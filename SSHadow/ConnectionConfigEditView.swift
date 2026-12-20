@@ -106,9 +106,9 @@ struct ConnectionConfigEditView: View {
         )
     }
 
-    private var usesAgent: Binding<Bool> {
-        Binding<Bool>(
-            get: { config.effectiveUsesAgent },
+    private var usesAgent: Binding<Bool?> {
+        Binding<Bool?>(
+            get: { config.usesAgent },
             set: { config.usesAgent = $0 }
         )
     }
@@ -345,8 +345,12 @@ struct ConnectionConfigEditView: View {
                         ? validationError : nil
                 )
                 Section {
-                    Toggle("Server Agent", isOn: usesAgent)
-                        .disabled(locked)
+                    OnOffPicker(
+                        title: "Server Agent",
+                        isOn: usesAgent,
+                        defaultValue: settings.effectiveUsesAgent
+                    )
+                    .disabled(locked)
                 } header: {
                     Text("Experimental")
                 } footer: {

@@ -110,10 +110,8 @@ public class ConnectionConfigModel: CustomStringConvertible {
         ignoreFilenames ?? settings.effectiveIgnoreFilenames
     }
 
-    public static let defaultUsesAgent = false
-
-    public var effectiveUsesAgent: Bool {
-        usesAgent ?? Self.defaultUsesAgent
+    public func effectiveUsesAgent(settings: SettingsModel) -> Bool {
+        usesAgent ?? settings.effectiveUsesAgent
     }
 
     public var description: String {
@@ -500,7 +498,7 @@ extension ConnectionConfig {
             authMethod: authMethod,
             ignoreFilenames: profile.effectiveIgnoreFilenames(settings: settings),
             hostKey: hostKey,
-            usesAgent: profile.effectiveUsesAgent,
+            usesAgent: profile.effectiveUsesAgent(settings: settings),
             poll: settings.effectivePoll,
             connectTimeout: settings.effectiveConnectTimeout,
             maxReconnectDelay: settings.effectiveMaxReconnectDelay
