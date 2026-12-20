@@ -15,6 +15,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -34,6 +35,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -53,6 +55,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -72,6 +75,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -91,6 +95,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -110,6 +115,7 @@ struct ConnectionConfigTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)

@@ -94,6 +94,7 @@ public actor DomainRegistry {
             let supervisor = SessionSupervisor(
                 domain: domain,
                 openSession: Session.provider(
+                    agentInstall: .app,
                     domainDb: domainDb,
                     groupUrl: groupUrl,
                     signalChanges: signalChanges,

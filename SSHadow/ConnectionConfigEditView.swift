@@ -106,6 +106,13 @@ struct ConnectionConfigEditView: View {
         )
     }
 
+    private var usesAgent: Binding<Bool> {
+        Binding<Bool>(
+            get: { config.effectiveUsesAgent },
+            set: { config.usesAgent = $0 }
+        )
+    }
+
     private var status: ConnectionStatus {
         connections.status(for: config.id)
     }
@@ -337,6 +344,17 @@ struct ConnectionConfigEditView: View {
                     error: validationError == .ignoreFilenameInvalid
                         ? validationError : nil
                 )
+                Section {
+                    Toggle("Server Agent", isOn: usesAgent)
+                        .disabled(locked)
+                } header: {
+                    Text("Experimental")
+                } footer: {
+                    Text(
+                        "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it."
+                    )
+                    .foregroundStyle(.secondary)
+                }
             }
             .formStyle(.grouped)
             .onAppear {

@@ -87,6 +87,8 @@ package class TestSandbox {
     package var poll: PollSettings?
     package var connectTimeout: Duration
     package var maxReconnectDelay: Duration
+    package var usesAgent: Bool
+    package let agentInstall: AgentInstall
     package let domain: NSFileProviderDomain
     package let materializedItems = FakeMaterializedItems()
     package let events = Events<ContinuousClock>()
@@ -111,9 +113,14 @@ package class TestSandbox {
         self.poll = nil
         self.connectTimeout = .seconds(60)
         self.maxReconnectDelay = .seconds(60)
+        self.usesAgent = false
 
         self.root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)
+        self.agentInstall = AgentInstall(
+            bundle: Bundle(for: BundleMarker.self),
+            serverDirectory: root.appending(path: "agents").path()
+        )
         self.local = mkdir("local", in: root)
         self.group = mkdir("group", in: root)
         self.remote = mkdir("remote", in: root)
@@ -141,6 +148,7 @@ package class TestSandbox {
                 ),
                 ignoreFilenames: ignoreFilenames,
                 hostKey: serverHostKey,
+                usesAgent: usesAgent,
                 poll: poll,
                 connectTimeout: connectTimeout,
                 maxReconnectDelay: maxReconnectDelay
@@ -184,6 +192,7 @@ package class TestSandbox {
     package func sessionProvider() async throws -> Session.Provider {
         await events.persist(in: eventStore)
         let provider = try await Session.provider(
+            agentInstall: agentInstall,
             domainDb: DomainDB.open(
                 config: ModelConfiguration(isStoredInMemoryOnly: true)
             ),

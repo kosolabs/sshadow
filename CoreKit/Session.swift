@@ -21,6 +21,7 @@ package actor Session {
     private let config: ConnectionConfig
     private let ssh: SSHClient
     private let sftp: SFTPClient
+    private let agentInstall: AgentInstall
     private let db: DomainDB
     private let groupUrl: URL
     private let changesDetectedHandler: Signal
@@ -45,6 +46,8 @@ package actor Session {
     )
 
     private(set) var ignoreFilenames: [String]
+    private var agent: Agent?
+    private var agentTask: Task<Void, Never>?
     private var watched: Set<NSFileProviderItemIdentifier> = []
     private let schedule: PollSchedule
     private var pollTask: Task<Void, Never>?
@@ -66,6 +69,7 @@ package actor Session {
     var outstanding: Int { gate.operations }
 
     static func provider(
+        agentInstall: AgentInstall,
         domainDb: DomainDB,
         groupUrl: URL,
         signalChanges: @escaping DomainRegistry.DomainSignal,
@@ -81,6 +85,7 @@ package actor Session {
                 config: config,
                 ssh: ssh,
                 sftp: sftp,
+                agentInstall: agentInstall,
                 db: domainDb,
                 groupUrl: groupUrl,
                 changesDetectedHandler: { await signalChanges(config) },
@@ -101,6 +106,7 @@ package actor Session {
         config: ConnectionConfig,
         ssh: SSHClient,
         sftp: SFTPClient,
+        agentInstall: AgentInstall,
         db: DomainDB,
         groupUrl: URL = SSHadow.groupUrl,
         changesDetectedHandler: @escaping Signal,
@@ -120,6 +126,7 @@ package actor Session {
         )
         self.ssh = ssh
         self.sftp = sftp
+        self.agentInstall = agentInstall
         self.db = db
         self.groupUrl = groupUrl
         self.changesDetectedHandler = changesDetectedHandler
@@ -144,6 +151,7 @@ package actor Session {
 
 extension Session {
     func close() async {
+        agentTask?.cancel()
         await sftp.close()
         await ssh.close()
 
@@ -170,6 +178,23 @@ extension Session {
                 }
             }
             logger.info("Poll cancelled: \(config)")
+        }
+        startAgent()
+    }
+
+    private func startAgent() {
+        guard config.usesAgent else { return }
+        agentTask = Task {
+            do {
+                agent = try await Agent.start(
+                    ssh: ssh,
+                    root: config.path(),
+                    install: agentInstall
+                )
+                logger.notice("Agent started: \(config)")
+            } catch {
+                logger.notice("Agent unavailable, polling: \(config), \(error)")
+            }
         }
     }
 

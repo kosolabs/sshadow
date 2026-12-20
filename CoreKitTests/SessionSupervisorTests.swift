@@ -739,6 +739,7 @@ struct SessionSupervisorTests {
             authMethod: .none,
             ignoreFilenames: [],
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: nil,
             connectTimeout: .seconds(60),
             maxReconnectDelay: .seconds(60)
@@ -878,6 +879,7 @@ struct SessionSupervisorTests {
             authMethod: served.authMethod,
             ignoreFilenames: served.ignoreFilenames,
             hostKey: unrelatedHostKey,
+            usesAgent: false,
             poll: served.poll,
             connectTimeout: served.connectTimeout,
             maxReconnectDelay: served.maxReconnectDelay
@@ -1090,6 +1092,7 @@ struct SessionSupervisorTests {
             authMethod: original.authMethod,
             ignoreFilenames: original.ignoreFilenames,
             hostKey: original.hostKey,
+            usesAgent: original.usesAgent,
             poll: original.poll,
             connectTimeout: original.connectTimeout,
             maxReconnectDelay: original.maxReconnectDelay
