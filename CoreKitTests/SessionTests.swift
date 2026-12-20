@@ -33,14 +33,14 @@ extension TestSandbox {
     fileprivate func getSession(
         idleTimeProvider:
             @escaping Session.IdleTimeProvider = SystemIdle.duration,
-        connectionLostHandler:
-            @escaping Session.ConnectionLostHandler = { _ in },
+        noticeHandler:
+            @escaping Session.NoticeHandler = { _ in },
         ignoreRulesChangedHandler:
             @escaping Session.Signal = {}
     ) async throws -> Session {
         try await makeSession(
             idleTimeProvider: idleTimeProvider,
-            connectionLostHandler: connectionLostHandler,
+            noticeHandler: noticeHandler,
             ignoreRulesChangedHandler: ignoreRulesChangedHandler
         ).session
     }
@@ -68,8 +68,8 @@ extension TestSandbox {
     fileprivate func makeSession(
         idleTimeProvider:
             @escaping Session.IdleTimeProvider = SystemIdle.duration,
-        connectionLostHandler:
-            @escaping Session.ConnectionLostHandler = { _ in },
+        noticeHandler:
+            @escaping Session.NoticeHandler = { _ in },
         ignoreRulesChangedHandler:
             @escaping Session.Signal = {}
     ) async throws -> (session: Session, ssh: SSHClient) {
@@ -92,7 +92,7 @@ extension TestSandbox {
             groupUrl: url(in: .group),
             changesDetectedHandler: {},
             ignoreRulesChangedHandler: ignoreRulesChangedHandler,
-            connectionLostHandler: connectionLostHandler,
+            noticeHandler: noticeHandler,
             idleTimeProvider: idleTimeProvider,
             materializedItems: { [materializedItems] in
                 try materializedItems.enumerator()
@@ -2362,7 +2362,7 @@ struct SessionTests {
 
             try await confirmation("connection lost handler fires") { fired in
                 let (session, ssh) = try await sandbox.makeSession(
-                    connectionLostHandler: { _ in fired() }
+                    noticeHandler: { _ in fired() }
                 )
                 let itemId = try await session.child(name: "unreachable.txt")
 
@@ -4739,7 +4739,7 @@ struct SessionTests {
             try sandbox.createFile(at: "file.txt")
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
-                connectionLostHandler: { _ in await latch.wait() }
+                noticeHandler: { _ in await latch.wait() }
             )
             let itemId = try await session.child(name: "file.txt")
             await ssh.close()
@@ -4774,7 +4774,7 @@ struct SessionTests {
             try sandbox.createFile(at: "file.txt")
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
-                connectionLostHandler: { _ in await latch.wait() }
+                noticeHandler: { _ in await latch.wait() }
             )
             let itemId = try await session.child(name: "file.txt")
             await ssh.close()
@@ -4832,7 +4832,7 @@ struct SessionTests {
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
                 idleTimeProvider: { .zero },
-                connectionLostHandler: { _ in await latch.wait() }
+                noticeHandler: { _ in await latch.wait() }
             )
             let itemId = try await session.child(name: "file.txt")
 

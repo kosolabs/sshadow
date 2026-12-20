@@ -163,7 +163,7 @@ struct ConnectionConfigEditView: View {
                                 validationError.isMissingInput
                                     ? Color.secondary : .red
                             )
-                        } else if status == .online,
+                        } else if status.isOnline,
                             approval.isPending(id: config.id)
                         {
                             FinderApprovalLabel()
@@ -354,9 +354,12 @@ struct ConnectionConfigEditView: View {
                 } header: {
                     Text("Experimental")
                 } footer: {
-                    Text(
-                        "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it."
-                    )
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(
+                            "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it."
+                        )
+                        Text("Connections show blue instead of green while the helper runs.")
+                    }
                     .foregroundStyle(.secondary)
                 }
             }

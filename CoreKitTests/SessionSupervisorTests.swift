@@ -118,7 +118,7 @@ private actor SpySessionProvider {
     private var gatedWaiter: CheckedContinuation<Void, Never>?
 
     private(set) var callCount = 0
-    private(set) var capturedHandler: Session.ConnectionLostHandler?
+    private(set) var capturedHandler: Session.NoticeHandler?
     private(set) var capturedConfig: ConnectionConfig?
 
     init(
@@ -161,7 +161,7 @@ private actor SpySessionProvider {
 
     private func connect(
         _ config: ConnectionConfig,
-        _ handler: @escaping Session.ConnectionLostHandler
+        _ handler: @escaping Session.NoticeHandler
     ) async throws(ConnectionError) -> Session {
         callCount += 1
         capturedHandler = handler
@@ -205,7 +205,7 @@ private func waitUntilOnline(
 ) async throws {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
-        if await supervisor.status == .online {
+        if await supervisor.status.isOnline {
             return
         }
         try await Task.sleep(for: .milliseconds(5))
@@ -279,7 +279,61 @@ struct SessionSupervisorTests {
         // makes it retry them straight away.
         #expect(await ext.calls == [.resume, .retryUnreachable])
         #expect(await xpc.calls == [.broker, .ready])
-        #expect(await supervisor.status == .online)
+        #expect(await supervisor.status == .online(agent: false))
+
+        await supervisor.disable()
+    }
+
+    @Test func onlineStatusShowsWhetherTheAgentIsRunning() async throws {
+        let sandbox = TestSandbox()
+        let spy = StatusSpy()
+        let provider = try await SpySessionProvider(
+            base: sandbox.sessionProvider()
+        )
+        let supervisor = SessionSupervisor(
+            domain: sandbox.domain,
+            openSession: provider.provider(),
+            xpc: SpyXPCBroker(),
+            ext: SpyExtensionController(),
+            onStatusChange: spy.handler()
+        )
+        try await supervisor.connect(config: try sandbox.config)
+        let handler = try #require(await provider.capturedHandler)
+
+        await handler(.agent(running: true))
+        await handler(.agent(running: false))
+
+        #expect(
+            spy.statuses == [
+                .connecting, .online(agent: false), .online(agent: true),
+                .online(agent: false),
+            ]
+        )
+
+        await supervisor.disable()
+    }
+
+    @Test func reconnectedSessionStartsWithoutTheAgent() async throws {
+        let sandbox = TestSandbox()
+        let provider = try await SpySessionProvider(
+            base: sandbox.sessionProvider()
+        )
+        let supervisor = SessionSupervisor(
+            domain: sandbox.domain,
+            initialBackoff: .milliseconds(1),
+            openSession: provider.provider(),
+            xpc: SpyXPCBroker(),
+            ext: SpyExtensionController(),
+            onStatusChange: { _ in }
+        )
+        try await supervisor.connect(config: try sandbox.config)
+        let handler = try #require(await provider.capturedHandler)
+        await handler(.agent(running: true))
+
+        await handler(.connectionLost(.connectionRefused))
+        try await waitUntilOnline(supervisor)
+
+        #expect(await supervisor.status == .online(agent: false))
 
         await supervisor.disable()
     }
@@ -336,7 +390,7 @@ struct SessionSupervisorTests {
         // Losing the connection triggers a reconnect that retries through the
         // two failures before the third attempt succeeds.
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         try await waitUntilOnline(supervisor)
         #expect(await provider.callCount == 4)
@@ -366,7 +420,7 @@ struct SessionSupervisorTests {
 
         // Simulate the session reporting a lost connection.
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         #expect(await ext.calls.contains(.suspend))
         #expect(await xpc.calls.contains(.teardown))
@@ -400,7 +454,7 @@ struct SessionSupervisorTests {
 
         await Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            await handler(ConnectionError.connectionRefused)
+            await handler(.connectionLost(ConnectionError.connectionRefused))
         }.value
 
         #expect(await xpc.calls.contains(.teardown))
@@ -436,7 +490,7 @@ struct SessionSupervisorTests {
 
         // A lost connection now reports in, but because the connection was
         // toggled offline it must not trigger a reconnect.
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Give any errant reconnect a chance to fire, then confirm none did.
         try await Task.sleep(for: .milliseconds(20))
@@ -472,15 +526,15 @@ struct SessionSupervisorTests {
         // online, it must be ignored rather than starting a competing
         // reconnect that races the in-flight open().
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Release the gate; the connect path still owns the outcome and comes
         // online, with no teardown/reconnect from the stale handler.
         await provider.release()
         try await connectTask.value
 
-        #expect(spy.statuses == [.connecting, .online])
-        #expect(await supervisor.status == .online)
+        #expect(spy.statuses == [.connecting, .online(agent: false)])
+        #expect(await supervisor.status == .online(agent: false))
 
         await supervisor.disable()
     }
@@ -689,7 +743,7 @@ struct SessionSupervisorTests {
         // Come online, then lose the connection to enter the reconnect loop.
         try await supervisor.connect(config: try sandbox.config)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Park the reconnect inside its openSession call so we can pause while
         // the reconnect's open() is in flight.
@@ -789,7 +843,7 @@ struct SessionSupervisorTests {
         // Fail every reconnect so the loop backs off rather than recovering.
         await provider.failNextConnects(10)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Wait for the first reconnect attempt to fail; the loop is now parked
         // in its (long) backoff sleep.
@@ -834,7 +888,7 @@ struct SessionSupervisorTests {
         // follows a lost connection.
         await provider.failNextConnects(1, with: .authenticationFailed)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Settles into offline(.failed) rather than retrying.
         let deadline = ContinuousClock.now + .seconds(5)
@@ -916,7 +970,7 @@ struct SessionSupervisorTests {
         let changed = ConnectionError.hostKeyChanged(unrelatedHostKey)
         await provider.failNextConnects(1, with: changed)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         let deadline = ContinuousClock.now + .seconds(5)
         while ContinuousClock.now < deadline {
@@ -995,7 +1049,7 @@ struct SessionSupervisorTests {
             return false
         }
         #expect(sawReconnectingWithError)
-        #expect(spy.statuses.last == .online)
+        #expect(spy.statuses.last == .online(agent: false))
 
         await supervisor.disable()
     }
@@ -1054,7 +1108,7 @@ struct SessionSupervisorTests {
 
         try await Task.sleep(for: .milliseconds(20))
         #expect(await provider.callCount == 1)
-        #expect(spy.statuses == [.connecting, .online])
+        #expect(spy.statuses == [.connecting, .online(agent: false)])
 
         await supervisor.disable()
     }
@@ -1163,7 +1217,7 @@ struct SessionSupervisorTests {
         // error and a scheduled next attempt before the retry succeeds.
         await provider.failNextConnects(1)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         try await waitUntilOnline(supervisor)
 
@@ -1175,7 +1229,7 @@ struct SessionSupervisorTests {
         }
         #expect(sawReconnectingWithError)
 
-        #expect(spy.statuses.last == .online)
+        #expect(spy.statuses.last == .online(agent: false))
 
         await supervisor.disable()
     }
@@ -1205,7 +1259,7 @@ struct SessionSupervisorTests {
         // Fail every reconnect so the loop backs off rather than recovering.
         await provider.failNextConnects(10)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         // Wait for the first reconnect attempt to fail; the loop is now parked
         // in its (long) backoff sleep.
@@ -1248,7 +1302,7 @@ struct SessionSupervisorTests {
         // settling offline, so consumers can render the teardown.
         #expect(
             spy.statuses == [
-                .connecting, .online, .disconnecting(.paused),
+                .connecting, .online(agent: false), .disconnecting(.paused),
                 .offline(.paused),
             ]
         )
@@ -1273,7 +1327,7 @@ struct SessionSupervisorTests {
 
         #expect(
             spy.statuses == [
-                .connecting, .online, .disconnecting(.disabled),
+                .connecting, .online(agent: false), .disconnecting(.disabled),
                 .offline(.disabled),
             ]
         )
@@ -1305,7 +1359,7 @@ struct SessionSupervisorTests {
 
         #expect(
             spy.statuses == [
-                .connecting, .online, .disconnecting(.paused),
+                .connecting, .online(agent: false), .disconnecting(.paused),
                 .disconnecting(.disabled), .offline(.disabled),
             ]
         )
@@ -1367,7 +1421,7 @@ struct SessionSupervisorTests {
         try await supervisor.connect(config: try sandbox.config)
         await provider.failNextConnects(1, with: .authenticationFailed)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         let deadline = ContinuousClock.now + .seconds(5)
         while ContinuousClock.now < deadline {
@@ -1410,7 +1464,7 @@ struct SessionSupervisorTests {
         try await supervisor.connect(config: try sandbox.config)
         await provider.failNextConnects(1, with: .authenticationFailed)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
 
         let deadline = ContinuousClock.now + .seconds(5)
         while ContinuousClock.now < deadline {
@@ -1613,7 +1667,7 @@ struct SessionSupervisorTests {
         sandbox.ignoreFilenames = [".gitignore"]
         await supervisor.update(config: try sandbox.config)
         let handler = try #require(await provider.capturedHandler)
-        await handler(ConnectionError.connectionRefused)
+        await handler(.connectionLost(ConnectionError.connectionRefused))
         try await waitUntilOnline(supervisor)
 
         #expect(await provider.callCount == 2)

@@ -15,14 +15,14 @@ struct ConnectionStatusIcon: View {
         case .connecting, .reconnecting, .disconnecting:
             ProgressView()
                 .controlSize(.small)
-        case .online:
+        case .online(let agent):
             switch variant {
             case .checkmark:
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.connected(agent: agent))
             case .drive:
                 Image(systemName: "externaldrive.badge.icloud")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(.connected(agent: agent))
             }
         case .offline(.paused):
             Image(systemName: "pause.circle.fill")
@@ -43,5 +43,11 @@ struct ConnectionStatusIcon: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    static func connected(agent: Bool) -> Color {
+        agent ? .blue : .green
     }
 }
