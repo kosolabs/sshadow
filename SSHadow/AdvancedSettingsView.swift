@@ -72,6 +72,27 @@ struct AdvancedSettingsView: View {
                     AppliesOnRestartNote()
                 }
             }
+
+            Section {
+                OnOffPicker(
+                    title: "Server Agent",
+                    isOn: $settings.usesAgent,
+                    defaultValue: SettingsModel.defaultUsesAgent
+                )
+            } header: {
+                Text("Experimental")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Group {
+                        Text(
+                            "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it."
+                        )
+                        Text("Each connection can override this in its settings.")
+                    }
+                    .foregroundStyle(.secondary)
+                    AppliesOnRestartNote()
+                }
+            }
         }
         .formStyle(.grouped)
     }

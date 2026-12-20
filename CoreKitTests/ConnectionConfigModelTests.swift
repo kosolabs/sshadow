@@ -212,19 +212,26 @@ struct ConnectionConfigModelTests {
     }
 
     @Test func connectionsUseTheAgentOnlyWhenTurnedOn() throws {
+        let settings = SettingsModel()
         let model = ConnectionConfigModel(host: "example.com")
         model.trustHostKey(unrelatedHostKey)
         let config = {
             try ConnectionConfig(
                 from: model,
-                settings: SettingsModel(),
+                settings: settings,
                 authMethod: .password("secret")
             )
         }
         #expect(try !config().usesAgent)
 
-        model.usesAgent = true
+        settings.usesAgent = true
+        #expect(try config().usesAgent)
 
+        model.usesAgent = false
+        #expect(try !config().usesAgent)
+
+        settings.usesAgent = false
+        model.usesAgent = true
         #expect(try config().usesAgent)
     }
 
