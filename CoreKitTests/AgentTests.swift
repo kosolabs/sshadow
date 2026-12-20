@@ -2,6 +2,7 @@ import Foundation
 import SwiftRussh
 import TestKit
 import Testing
+import os
 
 @testable import CoreKit
 
@@ -63,15 +64,20 @@ struct AgentTests {
         await ssh.close()
     }
 
-    @Test func startedSessionStartsTheAgentWhenTheConnectionUsesIt() async throws {
+    @Test func startedSessionReportsTheAgentWhenTheConnectionUsesIt() async throws {
         let sandbox = TestSandbox()
         sandbox.usesAgent = true
+        let running = OSAllocatedUnfairLock(initialState: false)
         let provider = try await sandbox.sessionProvider()
-        let session = try await provider(try sandbox.config) { _ in }
+        let session = try await provider(try sandbox.config) { notice in
+            if case .agent(running: true) = notice {
+                running.withLock { $0 = true }
+            }
+        }
 
         await session.start()
 
-        await expect(eventually: { (try? installed(in: sandbox).count) == 1 })
+        await expect(eventually: { running.withLock { $0 } })
         await session.close()
     }
 }

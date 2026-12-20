@@ -27,9 +27,9 @@ struct ConnectionStatusText: View {
         case .reconnecting(let error?, let nextAttempt):
             ReconnectingLabel(error: error, nextAttempt: nextAttempt)
                 .foregroundStyle(.secondary)
-        case .online:
+        case .online(let agent):
             Text("Connected")
-                .foregroundStyle(.green)
+                .foregroundStyle(.connected(agent: agent))
         }
     }
 }

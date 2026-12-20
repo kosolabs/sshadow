@@ -87,6 +87,7 @@ struct AdvancedSettingsView: View {
                         Text(
                             "Installs a helper program in ~/.cache/sshadow on the server, which SSHadow runs alongside SFTP. Turning this off leaves the helper installed; delete the folder to remove it."
                         )
+                        Text("Connections show blue instead of green while the helper runs.")
                         Text("Each connection can override this in its settings.")
                     }
                     .foregroundStyle(.secondary)

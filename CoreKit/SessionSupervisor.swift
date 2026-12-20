@@ -54,6 +54,13 @@ package actor SessionSupervisor {
 
     private var _state: State = .offline(.disabled)
 
+    private var agentRunning = false {
+        didSet {
+            guard case .online = state, agentRunning != oldValue else { return }
+            onStatusChange(status)
+        }
+    }
+
     private var state: State {
         get {
             return _state
@@ -80,7 +87,7 @@ package actor SessionSupervisor {
         case .reconnecting(_, _, let error, let nextAttempt):
             .reconnecting(error, nextAttempt: nextAttempt)
         case .online:
-            .online
+            .online(agent: agentRunning)
         }
     }
 
@@ -143,9 +150,15 @@ package actor SessionSupervisor {
     }
 
     private func open(config: ConnectionConfig) async throws(ConnectionError) {
-        let session = try await openSession(config) { [weak self] error in
+        agentRunning = false
+        let session = try await openSession(config) { [weak self] notice in
             guard let self else { return }
-            await self.fail(error: error)
+            switch notice {
+            case .connectionLost(let error):
+                await self.fail(error: error)
+            case .agent(let running):
+                await self.setAgentRunning(running)
+            }
         }
         await ext.resume()
         await xpc.broker(exporting: service) { [weak self] otherExtension in
@@ -262,6 +275,10 @@ package actor SessionSupervisor {
         log.warning("Lost connection to \(config.name)")
         await disconnect(session, reason: .failed(error))
         reconnect(config: config)
+    }
+
+    private func setAgentRunning(_ running: Bool) {
+        agentRunning = running
     }
 
     private func unreachable(otherExtension: URL?) async {

@@ -74,6 +74,10 @@ package final class Agent: Sendable {
     deinit {
         channel.cancel()
     }
+
+    func exited() async {
+        await channel.value
+    }
 }
 
 // MARK: - Starting

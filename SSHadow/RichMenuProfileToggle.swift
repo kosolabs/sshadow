@@ -117,7 +117,7 @@ struct RichMenuProfileToggle: View {
             Button("Check for Remote Changes") {
                 Task { await config.poll() }
             }
-            .disabled(status != .online)
+            .disabled(!status.isOnline)
 
             Divider()
 

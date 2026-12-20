@@ -29,5 +29,9 @@ public enum ConnectionStatus: Equatable, Sendable {
     case disconnecting(OfflineReason)
     case connecting
     case reconnecting(ConnectionError?, nextAttempt: Date?)
-    case online
+    case online(agent: Bool)
+
+    public var isOnline: Bool {
+        if case .online = self { true } else { false }
+    }
 }

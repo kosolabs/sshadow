@@ -8,12 +8,17 @@ import SwiftRussh
 private let logger = Logger(category: "Session")
 
 package actor Session {
+    /// What a session tells its supervisor as it runs.
+    package enum Notice: Sendable {
+        case connectionLost(ConnectionError)
+        case agent(running: Bool)
+    }
+
     package typealias Provider =
-        @Sendable (ConnectionConfig, @escaping ConnectionLostHandler)
+        @Sendable (ConnectionConfig, @escaping NoticeHandler)
         async throws(ConnectionError) -> Session
     package typealias Signal = @Sendable () async -> Void
-    package typealias ConnectionLostHandler =
-        @Sendable (ConnectionError) async -> Void
+    package typealias NoticeHandler = @Sendable (Notice) async -> Void
     package typealias IdleTimeProvider = @Sendable () -> Duration
     package typealias Evictor =
         @Sendable (NSFileProviderItemIdentifier) async throws -> Void
@@ -26,7 +31,7 @@ package actor Session {
     private let groupUrl: URL
     private let changesDetectedHandler: Signal
     private let ignoreRulesChangedHandler: Signal
-    private let connectionLostHandler: ConnectionLostHandler
+    private let noticeHandler: NoticeHandler
     private let idleTimeProvider: IdleTimeProvider
     private let materializedItems: MaterializedSet.EnumeratorProvider
     private let evictItem: Evictor
@@ -90,7 +95,7 @@ package actor Session {
                 groupUrl: groupUrl,
                 changesDetectedHandler: { await signalChanges(config) },
                 ignoreRulesChangedHandler: { await retryIgnored(config) },
-                connectionLostHandler: handler,
+                noticeHandler: handler,
                 idleTimeProvider: SystemIdle.duration,
                 materializedItems: { try materializedItems(config) },
                 evictItem: { try await evictItem(config, $0) },
@@ -111,7 +116,7 @@ package actor Session {
         groupUrl: URL = SSHadow.groupUrl,
         changesDetectedHandler: @escaping Signal,
         ignoreRulesChangedHandler: @escaping Signal,
-        connectionLostHandler: @escaping ConnectionLostHandler,
+        noticeHandler: @escaping NoticeHandler,
         idleTimeProvider: @escaping IdleTimeProvider,
         materializedItems: @escaping MaterializedSet.EnumeratorProvider,
         evictItem: @escaping Evictor,
@@ -131,7 +136,7 @@ package actor Session {
         self.groupUrl = groupUrl
         self.changesDetectedHandler = changesDetectedHandler
         self.ignoreRulesChangedHandler = ignoreRulesChangedHandler
-        self.connectionLostHandler = connectionLostHandler
+        self.noticeHandler = noticeHandler
         self.idleTimeProvider = idleTimeProvider
         self.materializedItems = materializedItems
         self.evictItem = evictItem
@@ -185,16 +190,25 @@ extension Session {
     private func startAgent() {
         guard config.usesAgent else { return }
         agentTask = Task {
+            let agent: Agent
             do {
                 agent = try await Agent.start(
                     ssh: ssh,
                     root: config.path(),
                     install: agentInstall
                 )
-                logger.notice("Agent started: \(config)")
             } catch {
                 logger.notice("Agent unavailable, polling: \(config), \(error)")
+                return
             }
+            self.agent = agent
+            logger.notice("Agent started: \(config)")
+            await noticeHandler(.agent(running: true))
+
+            await agent.exited()
+            guard !Task.isCancelled else { return }
+            self.agent = nil
+            await noticeHandler(.agent(running: false))
         }
     }
 
@@ -1918,7 +1932,7 @@ extension Session {
                 fileLog.error(message.display, error: mapped)
             }
             if case CoreError.serverUnreachable = mapped {
-                await connectionLostHandler(ConnectionError(from: error))
+                await noticeHandler(.connectionLost(ConnectionError(from: error)))
             }
             throw mapped
         }

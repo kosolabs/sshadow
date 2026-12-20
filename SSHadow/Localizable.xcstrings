@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Connections show blue instead of green while the helper runs." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las conexiones se muestran en azul en lugar de verde mientras el programa auxiliar se ejecuta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les connexions s’affichent en bleu plutôt qu’en vert pendant que le programme d’assistance s’exécute."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ヘルパーの実行中は、接続が緑ではなく青で表示されます。"
+          }
+        }
+      }
+    },
     "Default (Off)" : {
       "localizations" : {
         "es" : {
