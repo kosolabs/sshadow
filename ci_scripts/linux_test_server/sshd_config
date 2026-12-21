@@ -1,0 +1,6 @@
+Port 2248
+HostKey /etc/ssh/ssh_host_ed25519_key
+PasswordAuthentication no
+Subsystem sftp internal-sftp -u 022
+MaxStartups 200
+PerSourcePenalties no

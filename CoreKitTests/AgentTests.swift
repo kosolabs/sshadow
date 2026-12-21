@@ -8,35 +8,35 @@ import os
 
 struct AgentTests {
     @Test func startInstallsTheAgentAndReadsItsHello() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox.linux()
         let ssh = try await connect(sandbox)
 
         _ = try await start(sandbox, ssh: ssh)
 
-        #expect(try installed(in: sandbox).count == 1)
+        #expect(try await installed(in: sandbox).count == 1)
         await ssh.close()
     }
 
     @Test func startRunsAnAgentAlreadyInstalled() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox.linux()
         let ssh = try await connect(sandbox)
         _ = try await start(sandbox, ssh: ssh)
-        let agent = try #require(try installed(in: sandbox).first)
+        let agent = try #require(try await installed(in: sandbox).first)
         let stub = "#!/bin/sh\necho '{\"protocol\":1}'\ncat >/dev/null\n"
-        try stub.write(to: agent, atomically: false, encoding: .utf8)
+        try await replace(agent, with: stub, in: sandbox)
 
         _ = try await start(sandbox, ssh: ssh)
 
-        #expect(try String(contentsOf: agent, encoding: .utf8) == stub)
+        #expect(try await contents(of: agent, in: sandbox) == stub)
         await ssh.close()
     }
 
     @Test func startFailsWhenTheAgentDoesNotSayHello() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox.linux()
         let ssh = try await connect(sandbox)
         _ = try await start(sandbox, ssh: ssh)
-        let agent = try #require(try installed(in: sandbox).first)
-        try "#!/bin/sh\necho nope\n".write(to: agent, atomically: false, encoding: .utf8)
+        let agent = try #require(try await installed(in: sandbox).first)
+        try await replace(agent, with: "#!/bin/sh\necho nope\n", in: sandbox)
 
         await #expect(throws: Agent.Unavailable.launchFailed("unexpected hello: nope")) {
             try await start(sandbox, ssh: ssh)
@@ -45,7 +45,7 @@ struct AgentTests {
     }
 
     @Test func startFailsOnAPlatformWithoutABundledAgent() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox.linux()
         let ssh = try await connect(sandbox)
         let install = AgentInstall(
             bundled: sandbox.url(for: "no-agents", in: .group),
@@ -60,12 +60,12 @@ struct AgentTests {
             Issue.record("Expected unsupportedPlatform, got \(String(describing: error))")
             return
         }
-        #expect(platform.hasPrefix("Darwin "))
+        #expect(platform.hasPrefix("Linux "))
         await ssh.close()
     }
 
     @Test func startedSessionReportsTheAgentWhenTheConnectionUsesIt() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox.linux()
         sandbox.usesAgent = true
         let running = OSAllocatedUnfairLock(initialState: false)
         let provider = try await sandbox.sessionProvider()
@@ -100,11 +100,43 @@ private func start(_ sandbox: TestSandbox, ssh: SSHClient) async throws -> Agent
     )
 }
 
-private func installed(in sandbox: TestSandbox) throws -> [URL] {
-    let directory = URL(filePath: sandbox.agentInstall.serverDirectory)
-    return try FileManager.default.contentsOfDirectory(
-        at: directory,
-        includingPropertiesForKeys: nil,
-        options: .skipsHiddenFiles
-    )
+private func installed(in sandbox: TestSandbox) async throws -> [String] {
+    let directory = sandbox.agentInstall.serverDirectory
+    return try await sandbox.withServerFiles { sftp in
+        try await sftp.withDirectory(at: directory) { entries in
+            var paths: [String] = []
+            for try await entry in entries where !entry.name.hasPrefix(".") {
+                paths.append("\(directory)/\(entry.name)")
+            }
+            return paths
+        }
+    }
+}
+
+/// Replaces an installed agent with `script`. It removes the old file first,
+/// because Linux won't write to an agent that's still running.
+private func replace(
+    _ path: String,
+    with script: String,
+    in sandbox: TestSandbox
+) async throws {
+    try await sandbox.withServerFiles { sftp in
+        try await sftp.removeFile(at: path)
+        try await sftp.withFile(
+            at: path,
+            access: .writeOnly,
+            options: .create,
+            permissions: 0o755
+        ) {
+            try await $0.write(contentsOf: Data(script.utf8), at: 0)
+        }
+    }
+}
+
+private func contents(of path: String, in sandbox: TestSandbox) async throws -> String {
+    try await sandbox.withServerFiles { sftp in
+        try await sftp.withFile(at: path, access: .readOnly) {
+            String(decoding: try await $0.read(), as: UTF8.self)
+        }
+    }
 }
