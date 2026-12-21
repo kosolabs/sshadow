@@ -78,7 +78,16 @@ package class TestSandbox {
         case remote
     }
 
+    package enum Server {
+        /// This Mac's sshd, serving a folder in the sandbox.
+        case mac
+        /// The container from ci_scripts/linux_test_server, at the host:port
+        /// in SSHADOW_LINUX_TEST_SERVER, or where `just test` starts it.
+        case linux
+    }
+
     package let id: UUID
+    package let server: Server
     package let name: String
     package let host: String
     package let port: UInt16
@@ -103,12 +112,37 @@ package class TestSandbox {
     private var _supervisor: SessionSupervisor?
     private var _client: CoreClient?
 
-    package init() {
+    package convenience init() {
+        self.init(server: .mac)
+    }
+
+    /// A sandbox whose remote folder is on the Linux test server.
+    package static func linux() async throws -> TestSandbox {
+        let sandbox = TestSandbox(server: .linux)
+        try await sandbox.withServerFiles {
+            try await $0.createDirectoryRecursively(at: sandbox.remotePath)
+        }
+        return sandbox
+    }
+
+    private init(server: Server) {
         self.id = UUID()
+        self.server = server
         self.name = "test"
-        self.host = "localhost"
-        self.port = 2248
-        self.user = NSUserName()
+        switch server {
+        case .mac:
+            self.host = "localhost"
+            self.port = 2248
+            self.user = NSUserName()
+        case .linux:
+            let address =
+                ProcessInfo.processInfo.environment["SSHADOW_LINUX_TEST_SERVER"]
+                ?? "127.0.0.1:2249"
+            let colon = address.lastIndex(of: ":")!
+            self.host = String(address[..<colon])
+            self.port = UInt16(address[address.index(after: colon)...])!
+            self.user = "test"
+        }
         self.ignoreFilenames = [".sshadowignore"]
         self.poll = nil
         self.connectTimeout = .seconds(60)
@@ -117,9 +151,14 @@ package class TestSandbox {
 
         self.root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)
+        let agents =
+            switch server {
+            case .mac: root.appending(path: "agents").path()
+            case .linux: "/sandboxes/\(id)/agents"
+            }
         self.agentInstall = AgentInstall(
             bundle: Bundle(for: BundleMarker.self),
-            serverDirectory: root.appending(path: "agents").path()
+            serverDirectory: agents
         )
         self.local = mkdir("local", in: root)
         self.group = mkdir("group", in: root)
@@ -141,7 +180,7 @@ package class TestSandbox {
                 host: host,
                 port: port,
                 user: user,
-                path: remote.path(),
+                path: remotePath,
                 authMethod: .privateKey(
                     contents: privateKeyContents,
                     passphrase: nil
@@ -156,9 +195,26 @@ package class TestSandbox {
         }
     }
 
+    private var remotePath: String {
+        switch server {
+        case .mac: remote.path()
+        case .linux: "/sandboxes/\(id)/remote"
+        }
+    }
+
     package var serverHostKey: SSHHostKey {
         get throws {
-            let path = "/tmp/ssh-test-server-\(user)/host_key_ed25519.pub"
+            let path =
+                switch server {
+                case .mac: "/tmp/ssh-test-server-\(user)/host_key_ed25519.pub"
+                case .linux:
+                    try #require(
+                        Bundle(for: BundleMarker.self).path(
+                            forResource: "linux_test_server_host_key.pub",
+                            ofType: nil
+                        )
+                    )
+                }
             let contents = try String(contentsOfFile: path, encoding: .utf8)
             guard
                 let key = SSHHostKey(
@@ -186,6 +242,32 @@ package class TestSandbox {
                 ),
                 "Failed to locate id_ed25519 in bundle"
             )
+        }
+    }
+
+    /// Runs `body` with its own SFTP connection to the server, for setting up
+    /// and checking the server's files.
+    package func withServerFiles<T>(
+        _ body: (SFTPClient) async throws -> T
+    ) async throws -> T {
+        let ssh = try await SSHClient.connect(
+            host: host,
+            port: port,
+            user: user,
+            auth: .privateKey(contents: privateKeyContents, passphrase: nil),
+            hostKey: .expecting(serverHostKey),
+            timeout: connectTimeout
+        )
+        let sftp = try await ssh.sftp()
+        do {
+            let result = try await body(sftp)
+            await sftp.close()
+            await ssh.close()
+            return result
+        } catch {
+            await sftp.close()
+            await ssh.close()
+            throw error
         }
     }
 

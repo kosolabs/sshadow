@@ -3,10 +3,13 @@ set dotenv-load
 start-test-server:
     ./ci_scripts/start_test_server.sh
 
+start-linux-test-server:
+    ./ci_scripts/start_linux_test_server.sh
+
 stop-test-server:
     ./ci_scripts/stop_test_server.sh
 
-test: start-test-server
+test: start-test-server start-linux-test-server
     xcodebuild test -scheme SSHadow -testPlan UnitTests -destination 'platform=macOS'
 
 build:
