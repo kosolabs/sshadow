@@ -111,6 +111,7 @@ package class TestSandbox {
     private var connection: NSXPCConnection?
     private var _supervisor: SessionSupervisor?
     private var _client: CoreClient?
+    private var _serverFiles: SFTPClient?
 
     package convenience init() {
         self.init(server: .mac)
@@ -119,9 +120,8 @@ package class TestSandbox {
     /// A sandbox whose remote folder is on the Linux test server.
     package static func linux() async throws -> TestSandbox {
         let sandbox = TestSandbox(server: .linux)
-        try await sandbox.withServerFiles {
-            try await $0.createDirectoryRecursively(at: sandbox.remotePath)
-        }
+        try await sandbox.serverFiles
+            .createDirectoryRecursively(at: sandbox.remotePath)
         return sandbox
     }
 
@@ -202,6 +202,11 @@ package class TestSandbox {
         }
     }
 
+    /// Where `path` in the remote folder is on the server.
+    package func serverPath(_ path: String) -> String {
+        "\(remotePath)/\(path)"
+    }
+
     package var serverHostKey: SSHHostKey {
         get throws {
             let path =
@@ -245,29 +250,37 @@ package class TestSandbox {
         }
     }
 
-    /// Runs `body` with its own SFTP connection to the server, for setting up
-    /// and checking the server's files.
-    package func withServerFiles<T>(
-        _ body: (SFTPClient) async throws -> T
-    ) async throws -> T {
-        let ssh = try await SSHClient.connect(
-            host: host,
-            port: port,
-            user: user,
-            auth: .privateKey(contents: privateKeyContents, passphrase: nil),
-            hostKey: .expecting(serverHostKey),
-            timeout: connectTimeout
-        )
-        let sftp = try await ssh.sftp()
-        do {
-            let result = try await body(sftp)
-            await sftp.close()
-            await ssh.close()
-            return result
-        } catch {
-            await sftp.close()
-            await ssh.close()
-            throw error
+    /// The sandbox's own SFTP connection to the server, for setting up and
+    /// checking the server's files.
+    package var serverFiles: SFTPClient {
+        get async throws {
+            if let _serverFiles {
+                return _serverFiles
+            }
+
+            let auth = try SSHAuthMethod.privateKey(
+                contents: privateKeyContents,
+                passphrase: nil
+            )
+            let hostKey = try serverHostKey
+            let sftp = try await withConnectRetries {
+                () async throws(ConnectionError) -> SFTPClient in
+                do {
+                    return try await SSHClient.connect(
+                        host: host,
+                        port: port,
+                        user: user,
+                        auth: auth,
+                        hostKey: .expecting(hostKey),
+                        timeout: connectTimeout
+                    ).sftp()
+                } catch {
+                    throw ConnectionError(from: error)
+                }
+            }
+
+            self._serverFiles = sftp
+            return sftp
         }
     }
 
