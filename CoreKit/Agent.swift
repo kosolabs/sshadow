@@ -108,7 +108,7 @@ extension Agent {
         }
 
         let path = "\(install.serverDirectory)/agent-\(contentHash(gzipped))"
-        if try await run("test -x \(quoted(path))", on: ssh).status != .exited(code: 0) {
+        if try await !isInstalled(at: path, ssh: ssh) {
             try await installAgent(gzipped, at: path, ssh: ssh)
         }
         return try await launch(path, root: root, ssh: ssh)
@@ -118,6 +118,23 @@ extension Agent {
         SHA256.hash(data: data).prefix(8)
             .map { String(format: "%02x", $0) }
             .joined()
+    }
+
+    /// Marks an installed agent as used, and removes the versions no Mac has
+    /// started in a month.
+    private static func isInstalled(
+        at path: String,
+        ssh: SSHClient
+    ) async throws -> Bool {
+        let directory = quoted((path as NSString).deletingLastPathComponent)
+        let script = """
+            test -x \(quoted(path)) || exit 1
+            touch \(quoted(path)) \
+            && find \(directory) -type f -name 'agent-*' -mtime +30 -exec rm -f {} +
+            exit 0
+            """
+        return try await run("sh -c \(quoted(script))", on: ssh).status
+            == .exited(code: 0)
     }
 
     /// Writes to a temporary file and renames it into place, so a server
