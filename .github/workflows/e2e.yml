@@ -6,6 +6,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  linux-test-server:
+    name: Linux test server
+    uses: ./.github/workflows/linux-test-server.yml
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    with:
+      until: E2E tests
+
   e2e:
     name: E2E tests
     runs-on: xcode-27
@@ -14,15 +24,20 @@ jobs:
     environment:
       name: sshadow-release
 
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Allow the runner account to log in over SSH
-      run: sudo dseditgroup -o edit -a "$USER" -t user com.apple.access_ssh
-
-    - name: Start SSH test server
-      run: ./ci_scripts/start_test_server.sh
+    - name: Connect to the Linux test server
+      id: linux
+      uses: ./.github/actions/connect-linux-test-server
+      with:
+        oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
+        audience: ${{ vars.TS_AUDIENCE }}
 
     - name: Install signing
       uses: ./.github/actions/install-signing
@@ -53,13 +68,13 @@ jobs:
     - name: Run e2e tests
       env:
         SSHADOW_APP: /Applications/SSHadow.app
+        SSHADOW_LINUX_TEST_SERVER: ${{ steps.linux.outputs.address }}
       run: uv run --directory e2e pytest -v
 
     - name: Collect logs
       if: always()
       run: |
         mkdir -p logs
-        cp "/tmp/ssh-test-server-$USER/sshd.log" logs/ || true
         ps -axo pid,ppid,lstart,command >logs/ps.txt 2>&1 || true
         pluginkit -mAvvv -i com.kosolabs.SSHadow.Extension >logs/pluginkit.txt 2>&1 || true
         log show --last 30m --style syslog \
@@ -72,7 +87,3 @@ jobs:
       with:
         name: e2e-logs
         path: logs/
-
-    - name: Stop SSH test server
-      if: always()
-      run: ./ci_scripts/stop_test_server.sh

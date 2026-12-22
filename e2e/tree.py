@@ -3,10 +3,12 @@ import os
 import shutil
 import stat
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
+
+from server import RemotePath
 
 
 @dataclass(frozen=True)
@@ -30,6 +32,9 @@ class Link:
 
 Entry = File | Dir | Link
 Tree = dict[str, Entry]
+
+# A folder on the Mac or on the server.
+Root = Path | RemotePath
 
 
 @dataclass(frozen=True)
@@ -61,7 +66,7 @@ Edit = Write | Move | Delete | SetAttrs
 IGNORED = {".Trash", ".DS_Store", ".sshadow"}
 
 
-def make_tree(root: Path, tree: Tree) -> None:
+def make_tree(root: Root, tree: Tree) -> None:
     for rel, e in sorted(tree.items()):
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -76,14 +81,18 @@ def make_tree(root: Path, tree: Tree) -> None:
         set_attrs(root / rel, None if isinstance(e, Link) else e.mode, e.mtime)
 
 
-def set_attrs(path: Path, mode: int | None, mtime: int | None) -> None:
+def set_attrs(path: Root, mode: int | None, mtime: int | None) -> None:
     if mode is not None:
         path.chmod(mode)
-    if mtime is not None:
+    if mtime is None:
+        return
+    if isinstance(path, RemotePath):
+        path.set_mtime(mtime)
+    else:
         os.utime(path, (mtime, mtime), follow_symlinks=False)
 
 
-def apply_edits(root: Path, edits: Sequence[Edit]) -> None:
+def apply_edits(root: Root, edits: Sequence[Edit]) -> None:
     for e in edits:
         match e:
             case Write(path, entry):
@@ -96,13 +105,15 @@ def apply_edits(root: Path, edits: Sequence[Edit]) -> None:
                     target.write_bytes(entry.contents)
                     set_attrs(target, entry.mode, entry.mtime)
             case Move(src, dst):
-                (root / src).rename(root / dst)
+                (root / src).rename(root / dst)  # pyright: ignore[reportArgumentType]
             case Delete(path):
                 target = root / path
-                if target.is_dir() and not target.is_symlink():
-                    shutil.rmtree(target)
-                else:
+                if not target.is_dir() or target.is_symlink():
                     target.unlink()
+                elif isinstance(target, RemotePath):
+                    target.rmtree()
+                else:
+                    shutil.rmtree(target)
             case SetAttrs(path, mode, mtime):
                 set_attrs(root / path, mode, mtime)
 
@@ -131,34 +142,42 @@ def subtree(tree: Tree, path: str) -> list[str]:
     return [rel for rel in tree if rel == path or rel.startswith(path + "/")]
 
 
-def read_tree(root: Path) -> Tree:
+def read_tree(root: Root) -> Tree:
     """Read every file under `root`, which downloads File Provider items.
 
-    Reads files in parallel, since File Provider takes over half a second to
-    download each one but downloads several at once.
+    Reads the Mac's files in parallel, since File Provider takes over half a
+    second to download each one but downloads several at once.
     """
     entries: dict[str, Entry | tuple[Future[bytes], int, int]] = {}
+    folders: list[tuple[str, Root]] = [("", root)]
     with ThreadPoolExecutor(max_workers=16) as pool:
-        for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = [d for d in dirnames if d not in IGNORED]
-            base = Path(dirpath).relative_to(root)
-            for name in dirnames + filenames:
-                if name in IGNORED:
+        while folders:
+            base, folder = folders.pop()
+            for path, st in list_folder(folder):
+                if path.name in IGNORED:
                     continue
-                path = Path(dirpath) / name
-                st = path.lstat()
+                rel = base + path.name
                 mode, mtime = stat.S_IMODE(st.st_mode), int(st.st_mtime)
                 if stat.S_ISLNK(st.st_mode):
-                    e = Link(os.readlink(path), mtime)
+                    e = Link(str(path.readlink()), mtime)
                 elif stat.S_ISDIR(st.st_mode):
                     e = Dir(mode, mtime)
+                    folders.append((rel + "/", path))
+                elif isinstance(path, RemotePath):
+                    e = File(path.read_bytes(), mode, mtime)
                 else:
                     e = (pool.submit(path.read_bytes), mode, mtime)
-                entries[str(base / name)] = e
+                entries[rel] = e
         return {
             rel: File(e[0].result(), e[1], e[2]) if isinstance(e, tuple) else e
             for rel, e in entries.items()
         }
+
+
+def list_folder(folder: Root) -> Iterable[tuple[Root, os.stat_result]]:
+    if isinstance(folder, RemotePath):
+        return folder.entries()
+    return [(path, path.lstat()) for path in folder.iterdir()]
 
 
 def same_mode(actual: int | None, expected: int | None) -> bool:
@@ -211,7 +230,7 @@ def diff_trees(actual: Tree, expected: Tree) -> str:
 
 
 def wait_for_tree(
-    root: Path,
+    root: Root,
     expected: Tree,
     *,
     timeout: float = 30,

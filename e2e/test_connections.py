@@ -1,4 +1,3 @@
-import getpass
 import random
 import re
 import threading
@@ -8,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from impostor import Impostor, fingerprint
+from impostor import Impostor
 from logwatch import APP, EXTENSION, LogWatcher, Matcher, msg
 from proxy import Proxy
+from server import RemotePath, Server
 from sshadow import (
     App,
     Profiles,
@@ -42,7 +42,6 @@ def suspended_by_extension(profile: str) -> Matcher:
 
 
 RETRYING = msg(r"^Connect failed; retrying in ")
-SERVER_HOST_KEY = Path(f"/tmp/ssh-test-server-{getpass.getuser()}/host_key_ed25519.pub")
 
 
 def trusted(socket: str, key_fingerprint: str) -> Matcher:
@@ -59,7 +58,7 @@ def host_key_refused(profile: str) -> Matcher:
 
 
 def enable_domains(
-    app: App, logs: LogWatcher, profiles: Profiles, paths: dict[str, Path]
+    app: App, logs: LogWatcher, profiles: Profiles, paths: dict[str, RemotePath]
 ) -> dict[str, Path]:
     """Create and enable a profile per name in `paths`, and return their local roots."""
     for name, path in paths.items():
@@ -72,7 +71,7 @@ def test_rebroker_domains(
     app: App,
     logs: LogWatcher,
     profiles: Profiles,
-    remote: Path,
+    remote: RemotePath,
     relaunch_app: Callable[[], None],
     kill: str,
 ) -> None:
@@ -100,7 +99,7 @@ def test_rebroker_domains(
 
 
 def test_disable_one_domain(
-    app: App, logs: LogWatcher, profiles: Profiles, remote: Path
+    app: App, logs: LogWatcher, profiles: Profiles, remote: RemotePath
 ) -> None:
     remotes = {"Test-E2E-A": remote / "a", "Test-E2E-B": remote / "b"}
     roots = enable_domains(app, logs, profiles, remotes)
@@ -124,7 +123,7 @@ def test_disable_one_domain(
 
 
 def test_reconnect_after_drop(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     name = proxied_profile
     local = enable(app, logs, name)
@@ -138,7 +137,7 @@ def test_reconnect_after_drop(
 
 
 def test_reconnect_after_outage(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     name = proxied_profile
     local = enable(app, logs, name)
@@ -161,7 +160,7 @@ def test_reconnect_after_outage(
 
 
 def test_reconnect_after_blackhole(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     name = proxied_profile
     local = enable(app, logs, name)
@@ -177,7 +176,7 @@ def test_reconnect_after_blackhole(
 
 
 def test_drop_during_upload(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     name = proxied_profile
     proxy.rate = MiB
@@ -197,7 +196,7 @@ def test_drop_during_upload(
 
 
 def test_drop_during_download(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     name = proxied_profile
     proxy.rate = MiB
@@ -241,14 +240,15 @@ def test_changed_host_key_is_refused_until_trusted(
     logs: LogWatcher,
     proxy: Proxy,
     proxied_profile: str,
-    remote: Path,
+    remote: RemotePath,
+    server: Server,
     impostor: Impostor,
     relaunch_app: Callable[[], None],
 ) -> None:
     name = proxied_profile
     socket = f"127.0.0.1:{proxy.port}"
     local = enable(app, logs, name)
-    learned = trusted(socket, fingerprint(SERVER_HOST_KEY))
+    learned = trusted(socket, server.fingerprint)
     assert any(learned(e) for e in logs.seen), "the first enable didn't trust the key"
     tree = round_trip(app, logs, name, local, remote, {})
 

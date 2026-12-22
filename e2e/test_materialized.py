@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from logwatch import LogWatcher, Matcher, msg
+from server import RemotePath
 from sshadow import App, brokered, connected, dataless, enable, evict
 from tree import Dir, File, Tree, make_tree, wait_for, wait_for_tree
 
@@ -34,7 +35,7 @@ def make_dataless(path: Path, logs: LogWatcher) -> None:
 
 
 def test_reading_and_evicting_file_updates_materialized_set(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(remote, TREE)
     local = enable(app, logs, profile)
@@ -49,7 +50,7 @@ def test_reading_and_evicting_file_updates_materialized_set(
 
 
 def test_listing_folder_materializes_it(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(remote, TREE)
     local = enable(app, logs, profile)
@@ -60,7 +61,7 @@ def test_listing_folder_materializes_it(
 
 
 def test_new_local_file_is_materialized(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     new: Tree = {"new.txt": File(b"new\n")}
@@ -74,7 +75,7 @@ def test_relaunch_reloads_materialized_set(
     app: App,
     logs: LogWatcher,
     profile: str,
-    remote: Path,
+    remote: RemotePath,
     relaunch_app: Callable[[], None],
 ) -> None:
     make_tree(remote, TREE)

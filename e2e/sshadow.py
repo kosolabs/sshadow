@@ -1,5 +1,4 @@
 # pyright: reportAttributeAccessIssue=false
-import getpass
 import json
 import os
 import re
@@ -26,16 +25,14 @@ from Foundation import (
 )
 
 from logwatch import APP, LogWatcher, Matcher, msg
+from server import REPO, RemotePath, Server
 from tree import File, Tree, make_tree, wait_for_tree
 
 SF_DATALESS = 0x40000000
 
-REPO = Path(__file__).parent.parent
 ENABLE_TEST_COMMANDS = "-enableTestCommands"
 COMMAND_NOTIFICATION = "com.kosolabs.SSHadow.command"
 PROFILE_NAME = "Test-E2E"
-REMOTE_ROOT = Path("/tmp/sshadow")
-SERVER_PORT = 2248
 LSREGISTER = (
     "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/"
     "LaunchServices.framework/Support/lsregister"
@@ -268,7 +265,12 @@ def wait_for_removal(path: Path, timeout: float = 30) -> None:
 
 
 def round_trip(
-    app: App, logs: LogWatcher, profile: str, local: Path, remote: Path, tree: Tree
+    app: App,
+    logs: LogWatcher,
+    profile: str,
+    local: Path,
+    remote: RemotePath,
+    tree: Tree,
 ) -> Tree:
     """Sync a new file each way, which only works if the extension can reach the app.
 
@@ -295,12 +297,14 @@ def create_profile(
     logs: LogWatcher,
     name: str,
     key: Path,
+    server: Server,
     *,
-    path: Path = REMOTE_ROOT,
-    host: str = "localhost",
-    port: int = SERVER_PORT,
+    path: RemotePath | None = None,
+    port: int | None = None,
     ignore_filenames: Sequence[str] | None = None,
 ) -> None:
+    """Create a profile for `server`, or for a proxy to it on this Mac's `port`."""
+    path = path or server.root
     path.mkdir(parents=True, exist_ok=True)
     params: dict[str, str | int | Path | Sequence[str]] = {}
     if ignore_filenames is not None:
@@ -308,10 +312,10 @@ def create_profile(
     app.send(
         "create",
         name=name,
-        host=host,
-        port=port,
-        user=getpass.getuser(),
-        path=path,
+        host="127.0.0.1" if port else server.host,
+        port=port or server.port,
+        user=server.user,
+        path=str(path),
         key=key,
         **params,
     )
@@ -321,19 +325,19 @@ def create_profile(
 class Profiles:
     """Creates profiles for the test server, and deletes them afterwards."""
 
-    def __init__(self, app: App, logs: LogWatcher, key: Path):
+    def __init__(self, app: App, logs: LogWatcher, key: Path, server: Server):
         self.app = app
         self.logs = logs
         self.key = key
+        self.server = server
         self.names: list[str] = []
 
     def create(
         self,
         name: str,
         *,
-        path: Path = REMOTE_ROOT,
-        host: str = "localhost",
-        port: int = SERVER_PORT,
+        path: RemotePath | None = None,
+        port: int | None = None,
         ignore_filenames: Sequence[str] | None = None,
     ) -> str:
         create_profile(
@@ -341,8 +345,8 @@ class Profiles:
             self.logs,
             name,
             self.key,
+            self.server,
             path=path,
-            host=host,
             port=port,
             ignore_filenames=ignore_filenames,
         )

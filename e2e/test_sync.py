@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from logwatch import LogWatcher, msg
+from server import RemotePath
 from sshadow import App, enable, evict, replace_item, reset_settings, trash
 from tree import (
     Delete,
@@ -74,7 +75,7 @@ EDITS: list[Edit] = [
 
 
 def test_upload_local_edits(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, TREE)
@@ -85,7 +86,7 @@ def test_upload_local_edits(
 
 
 def test_download_remote_edits(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(remote, TREE)
     local = enable(app, logs, profile)
@@ -118,7 +119,7 @@ def test_atomic_save(
     app: App,
     logs: LogWatcher,
     profile: str,
-    remote: Path,
+    remote: RemotePath,
     save: Callable[[Path, bytes], None],
 ) -> None:
     local = enable(app, logs, profile)
@@ -173,7 +174,7 @@ OFFSETS = [4 * CHUNK + 100, 5 * CHUNK + 100]
 
 
 def test_remote_edit_after_read(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     old = random.Random(1).randbytes(16 * CHUNK)
     new = random.Random(2).randbytes(16 * CHUNK)
@@ -213,7 +214,7 @@ def evict_files(root: Path, tree: Tree, logs: LogWatcher) -> None:
     wait_for(evict_pending, on_poll=logs.check)
 
 
-def test_evict(app: App, logs: LogWatcher, profile: str, remote: Path) -> None:
+def test_evict(app: App, logs: LogWatcher, profile: str, remote: RemotePath) -> None:
     make_tree(remote, TREE)
     local = enable(app, logs, profile)
     wait_for_tree(local, TREE, on_poll=logs.check)
@@ -224,7 +225,7 @@ def test_evict(app: App, logs: LogWatcher, profile: str, remote: Path) -> None:
     wait_for_tree(local, edit_tree(TREE, EDITS), on_poll=logs.check)
 
 
-def test_trash(app: App, logs: LogWatcher, profile: str, remote: Path) -> None:
+def test_trash(app: App, logs: LogWatcher, profile: str, remote: RemotePath) -> None:
     tree: Tree = {
         "hello.txt": File(b"hello\n"),
         "docs": Dir(),
@@ -276,7 +277,11 @@ def checking_manually(app: App, logs: LogWatcher) -> Generator[None]:
 
 
 def test_edit_on_both_sides_moves_server_copy_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path, checking_manually: None
+    app: App,
+    logs: LogWatcher,
+    profile: str,
+    remote: RemotePath,
+    checking_manually: None,
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, {"notes.txt": File(b"first\n")})
@@ -290,7 +295,7 @@ def test_edit_on_both_sides_moves_server_copy_to_trash(
 
 
 def test_delete_folder_right_after_adding_to_it_removes_it(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     # The Mac's own additions must not look like a server change to the folder.
     tree: Tree = {"proj": Dir(), "proj/a.txt": File(b"a\n")}
@@ -312,7 +317,11 @@ def test_delete_folder_right_after_adding_to_it_removes_it(
 
 
 def test_delete_after_server_edit_moves_server_copy_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path, checking_manually: None
+    app: App,
+    logs: LogWatcher,
+    profile: str,
+    remote: RemotePath,
+    checking_manually: None,
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, {"notes.txt": File(b"first\n")})

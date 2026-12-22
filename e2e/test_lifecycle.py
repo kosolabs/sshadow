@@ -2,10 +2,10 @@ import random
 import subprocess
 import time
 from collections.abc import Callable
-from pathlib import Path
 
 from logwatch import LogWatcher, msg
 from proxy import Proxy
+from server import RemotePath
 from sshadow import (
     App,
     brokered,
@@ -32,7 +32,7 @@ def test_quit_and_relaunch(
     app: App,
     logs: LogWatcher,
     profile: str,
-    remote: Path,
+    remote: RemotePath,
     relaunch_app: Callable[[], None],
 ) -> None:
     local = enable(app, logs, profile)
@@ -64,7 +64,7 @@ def test_reopen_opens_connections(
 
 
 def test_disable_and_enable(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, TREE)
@@ -79,7 +79,7 @@ def test_disable_and_enable(
 
 
 def test_disable_keeps_files_that_are_not_on_the_server(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     synced: Tree = {".sshadowignore": File(b"*.log\n"), "synced.txt": File(b"synced\n")}
     ignored: Tree = {"debug.log": File(b"ignored\n")}
@@ -97,7 +97,7 @@ def test_disable_keeps_files_that_are_not_on_the_server(
 
 
 def test_pause_during_upload(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     proxy.rate = MiB
     local = enable(app, logs, proxied_profile)
@@ -117,7 +117,7 @@ def test_pause_during_upload(
 
 
 def test_kill_fileproviderd_during_upload(
-    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: Path
+    app: App, logs: LogWatcher, proxy: Proxy, proxied_profile: str, remote: RemotePath
 ) -> None:
     proxy.rate = 4 * MiB
     local = enable(app, logs, proxied_profile)
