@@ -17,7 +17,14 @@ pub struct Request {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Op {
-    Swap { a: String, b: String },
+    Swap {
+        a: String,
+        b: String,
+    },
+    /// Replaces the folders being watched. "" is the root.
+    Watch {
+        paths: Vec<String>,
+    },
 }
 
 #[derive(Serialize)]
@@ -30,17 +37,34 @@ pub struct Response {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
-    Ok(()),
+    Ok(Reply),
     Error(Error),
 }
 
-impl From<Result<(), Error>> for Outcome {
-    fn from(result: Result<(), Error>) -> Self {
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Reply {
+    Swapped,
+    Watching { unwatched: Vec<String> },
+}
+
+impl From<Result<Reply, Error>> for Outcome {
+    fn from(result: Result<Reply, Error>) -> Self {
         match result {
-            Ok(()) => Outcome::Ok(()),
+            Ok(reply) => Outcome::Ok(reply),
             Err(error) => Outcome::Error(error),
         }
     }
+}
+
+/// Sent whenever it happens, between responses.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(tag = "event", rename_all = "camelCase")]
+pub enum Event {
+    /// The contents of these folders changed.
+    Changed { paths: Vec<String> },
+    /// Changes happened that can't be told apart.
+    Missed,
 }
 
 #[derive(Serialize, Debug)]

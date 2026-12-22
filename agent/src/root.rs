@@ -1,13 +1,15 @@
 use std::io;
 use std::os::fd::OwnedFd;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use rustix::fs::{Mode, OFlags, RenameFlags, open, renameat_with};
 use rustix::io::Errno;
 
-use crate::protocol::{Error, ErrorCode};
+use crate::protocol::{Error, ErrorCode, Event};
+use crate::watch::Watcher;
 
 pub struct Root {
+    path: PathBuf,
     fd: OwnedFd,
 }
 
@@ -15,7 +17,15 @@ impl Root {
     pub fn open(path: impl AsRef<Path>) -> io::Result<Root> {
         let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
         let fd = open(path.as_ref(), flags, Mode::empty())?;
-        Ok(Root { fd })
+        Ok(Root {
+            path: path.as_ref().to_path_buf(),
+            fd,
+        })
+    }
+
+    pub fn watcher(&self, report: impl FnMut(Event) + Send + 'static) -> Result<Watcher, Error> {
+        Watcher::start(self.path.clone(), report)
+            .map_err(|error| Error::new(ErrorCode::Unsupported, format!("watch: {error}")))
     }
 
     pub fn swap(&self, a: &str, b: &str) -> Result<(), Error> {
@@ -25,7 +35,7 @@ impl Root {
     }
 }
 
-fn relative(path: &str) -> Result<&Path, Error> {
+pub fn relative(path: &str) -> Result<&Path, Error> {
     let path = Path::new(path);
     let is_relative = !path.as_os_str().is_empty()
         && path.components().all(|c| matches!(c, Component::Normal(_)));

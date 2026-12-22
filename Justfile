@@ -12,6 +12,9 @@ stop-test-server:
 test: start-test-server start-linux-test-server
     xcodebuild test -scheme SSHadow -testPlan UnitTests -destination 'platform=macOS'
 
+test-agent: start-linux-test-server
+    ./agent/test.sh
+
 build:
     xcodebuild build -scheme SSHadow -configuration Debug -destination 'platform=macOS' -quiet
 
