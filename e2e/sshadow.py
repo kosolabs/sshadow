@@ -1,4 +1,5 @@
 # pyright: reportAttributeAccessIssue=false
+import ctypes
 import json
 import os
 import re
@@ -30,6 +31,11 @@ from tree import File, Tree, make_tree, wait_for_tree
 
 SF_DATALESS = 0x40000000
 
+# From <sys/resource.h>.
+IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES = 3
+IOPOL_SCOPE_PROCESS = 0
+IOPOL_MATERIALIZE_DATALESS_FILES_ON = 2
+
 ENABLE_TEST_COMMANDS = "-enableTestCommands"
 COMMAND_NOTIFICATION = "com.kosolabs.SSHadow.command"
 PROFILE_NAME = "Test-E2E"
@@ -40,6 +46,21 @@ LSREGISTER = (
 APP_EXECUTABLE = "Contents/MacOS/SSHadow"
 EXTENSION_BUNDLE = "Contents/PlugIns/Extension.appex"
 EXTENSION_EXECUTABLE = f"{EXTENSION_BUNDLE}/Contents/MacOS/Extension"
+
+
+def allow_downloads() -> None:
+    """Let this process and the ones it starts download File Provider files.
+
+    Otherwise reading a file that isn't downloaded yet can fail with EDEADLK,
+    depending on what started this process: CI runners and Rex do it.
+    """
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.setiopolicy_np(
+        IOPOL_TYPE_VFS_MATERIALIZE_DATALESS_FILES,
+        IOPOL_SCOPE_PROCESS,
+        IOPOL_MATERIALIZE_DATALESS_FILES_ON,
+    ):
+        raise OSError(ctypes.get_errno(), "setiopolicy_np failed")
 
 
 def post_distributed_notification(name: str, obj: str) -> None:

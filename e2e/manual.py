@@ -1,4 +1,12 @@
-"""A guided manual test of the whole app. Run it with `just manual`.
+"""A guided manual test of the whole app, against any SSH server.
+
+`just manual` uses the Linux test server. To use another server that runs a
+POSIX shell, give it a key without a passphrase that it accepts:
+
+    just manual user@host --key ~/.ssh/sshadow-test
+
+It works in a folder named sshadow-manual-test in the account's home folder,
+which it empties when it starts.
 
 Each section can be walked through or run automatically. When walking through,
 each step says what it does and what to look for. Press Enter and the script
@@ -16,10 +24,10 @@ Churn in this file is fine when it serves that story: move, merge or split
 steps and sections whenever it keeps related things together.
 """
 
-import getpass
-import os
+import argparse
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -43,9 +51,10 @@ from rich.table import Table
 from impostor import Impostor
 from logwatch import LogWatcher, Matcher, msg
 from proxy import Proxy
-from server import TEST_KEY, Server, read_public_key
+from server import Server
 from sshadow import (
     App,
+    allow_downloads,
     cloud_storage,
     connected,
     dataless,
@@ -57,20 +66,18 @@ from sshadow import (
     uploading,
     wait_for_removal,
 )
-from tree import Dir, File, Link, Tree, wait_for, wait_for_tree
+from tree import Dir, File, Link, Root, Tree, list_folder, wait_for, wait_for_tree
 
 NAME = "ManualTest"
+REMOTE_FOLDER = "sshadow-manual-test"
 PROXY_PORT = 2250
 WRONG_PORT = 2251
-KEY = TEST_KEY
-SERVER_PORT = 2248
 PREDICATE = 'subsystem BEGINSWITH "com.kosolabs.SSHadow"'
 MiB = 1024 * 1024
 # How long to wait for you to do something.
 BY_HAND = 600
 
 L = cloud_storage(NAME)
-R = Path("/tmp/sshadow")
 
 console = Console(highlight=False)
 # Rich's default spinner, so waiting looks the same in menus as elsewhere.
@@ -90,12 +97,15 @@ class Guide:
         self,
         app: App,
         logs: LogWatcher,
+        server: Server,
         proxy: Proxy,
         impostor: Impostor,
         key: Path,
     ):
         self.app = app
         self.logs = logs
+        self.server = server
+        self.remote = server.root
         self.proxy = proxy
         self.impostor = impostor
         self.key = key
@@ -125,6 +135,7 @@ class Guide:
         self,
         title: str,
         *,
+        on_server: str | None = None,
         run: str | None = None,
         do: Callable[[], object] | None = None,
         doing: str | None = None,
@@ -133,11 +144,19 @@ class Guide:
         checks: Sequence[Check] = (),
         confirm: bool = False,
     ) -> bool:
-        """Describe a step, have it done, and check it. Return whether you did it."""
+        """Describe a step, have it done, and check it. Return whether you did it.
+
+        `on_server` runs on the server, before `run` runs on this Mac.
+        """
         self.steps += 1
         heading = f"{self.parts}.{self.sections}.{self.steps} {escape(title)}"
-        scripted = bool(run or do)
-        manual = bool(run or by_hand)
+        commands = {
+            place: script
+            for place, script in {"the server": on_server, "this Mac": run}.items()
+            if script
+        }
+        scripted = bool(commands or do)
+        manual = bool(commands or by_hand)
 
         if self.auto:
             if not scripted:
@@ -146,24 +165,22 @@ class Guide:
                 )
                 return False
             console.print(f"\n[bold]{heading}")
-            self.perform(run, do)
+            self.perform(on_server, run, do)
             for check in checks:
                 self.verify(check, check.timeout)
             return False
 
         console.print(f"\n[bold]{heading}")
-        if run:
-            several = "\n" in run
-            lead = (
-                f"{by_hand} Or let the script run:"
+        if commands:
+            indented(
+                escape(f"{by_hand} Or let the script run:")
                 if by_hand
-                else "Run these yourself, or let the script run them:"
-                if several
                 else "Run this yourself, or let the script run it:"
             )
-            indented(escape(lead))
-            for line in run.splitlines():
-                indented(f"[dim]$[/] {escape(line)}", 4)
+            for place, script in commands.items():
+                indented(f"On {place}:", 4)
+                for line in script.splitlines():
+                    indented(f"[dim]$[/] {escape(line)}", 6)
         elif do and by_hand:
             indented(escape(f"{by_hand} Or let the script {doing}."))
         elif do:
@@ -181,34 +198,43 @@ class Guide:
                 menu(["Done"])
         else:
             watch = checks[0] if manual and checks else None
-            yourself = self.go(run, watch, manual=manual)
+            yourself = self.go(commands, watch, manual=manual)
             if yourself and watch:
                 checks = checks[1:]
 
         if not yourself:
-            self.perform(run, do)
+            self.perform(on_server, run, do)
         for check in checks:
             timeout = max(check.timeout, BY_HAND) if yourself else check.timeout
             self.verify(check, timeout)
         return yourself
 
-    def perform(self, run: str | None, do: Callable[[], object] | None) -> None:
+    def perform(
+        self,
+        on_server: str | None,
+        run: str | None,
+        do: Callable[[], object] | None,
+    ) -> None:
+        if on_server:
+            self.server.run(self.expanded(on_server))
         if run:
-            env = os.environ | {"L": str(L), "R": str(R)}
-            subprocess.run(["bash", "-c", run], env=env, check=True)
-        elif do:
+            subprocess.run(["bash", "-c", self.expanded(run)], check=True)
+        if do:
             do()
 
-    def go(self, run: str | None, watch: Check | None, *, manual: bool) -> bool:
+    def expanded(self, script: str) -> str:
+        return script.replace("$L", str(L)).replace("$R", str(self.remote))
+
+    def go(
+        self, commands: dict[str, str], watch: Check | None, *, manual: bool
+    ) -> bool:
         """Ask whether to do a step, watching for you to do it instead.
 
         Return whether you did it. Without `watch` to tell, you say so.
         """
         go, done = "Let the script do it", "I've done it"
-        copy = "Copy the commands" if run and "\n" in run else "Copy the command"
-        choices = [go]
-        if run:
-            choices.append(copy)
+        copies = {f"Copy for {place}": script for place, script in commands.items()}
+        choices = [go, *copies]
         if manual and watch is None:
             choices.append(done)
         while True:
@@ -216,10 +242,10 @@ class Guide:
             if answer is None and watch:
                 passed(watch.what)
                 return True
-            if answer != copy or run is None:
+            if answer not in copies:
                 return answer == done
-            commands = run.replace("$L", str(L)).replace("$R", str(R))
-            subprocess.run(["pbcopy"], input=commands, text=True, check=True)
+            script = self.expanded(copies[answer])
+            subprocess.run(["pbcopy"], input=script, text=True, check=True)
             indented("[dim]Copied.")
 
     def verify(self, check: Check, timeout: float) -> None:
@@ -377,29 +403,32 @@ def stays(what: str, condition: Callable[[], str], seconds: float) -> Check:
     return Check(what, hold, seconds)
 
 
-def matches(what: str, root: Path, tree: Tree, timeout: float = 30) -> Check:
+def matches(what: str, root: Root, tree: Tree, timeout: float = 30) -> Check:
     return Check(what, lambda t: wait_for_tree(root, tree, timeout=t), timeout)
 
 
-def exists(path: Path) -> Callable[[], str]:
+def exists(path: Root) -> Callable[[], str]:
     return lambda: "" if path.exists() else f"{path} doesn't exist"
 
 
-def missing(path: Path) -> Callable[[], str]:
+def missing(path: Root) -> Callable[[], str]:
     return lambda: f"{path} still exists" if path.exists() else ""
 
 
-def in_trash(expected: bytes) -> Callable[[], str]:
-    trash = R / ".sshadow/trash"
+def in_trash(remote: Root, expected: bytes) -> Callable[[], str]:
+    trash = remote / ".sshadow/trash"
 
     def check() -> str:
-        found = any(p.is_file() and p.read_bytes() == expected for p in trash.iterdir())
+        found = any(
+            stat.S_ISREG(st.st_mode) and path.read_bytes() == expected
+            for path, st in list_folder(trash)
+        )
         return "" if found else f"Nothing in {trash} has {expected!r}"
 
     return check
 
 
-def contains(path: Path, expected: bytes) -> Callable[[], str]:
+def contains(path: Root, expected: bytes) -> Callable[[], str]:
     def check() -> str:
         actual = path.read_bytes() if path.exists() else None
         return "" if actual == expected else f"{path} has {actual!r}"
@@ -418,9 +447,9 @@ def downloaded(path: Path, want: bool) -> Callable[[], str]:
     return check
 
 
-def size(path: Path, expected: int) -> Callable[[], str]:
+def size(path: Root, expected: int) -> Callable[[], str]:
     def check() -> str:
-        actual = path.stat().st_size if path.exists() else None
+        actual = path.lstat().st_size if path.exists() else None
         return "" if actual == expected else f"{path} is {actual} bytes"
 
     return check
@@ -473,15 +502,17 @@ def refused_once(impostor: Impostor, before: int) -> None:
 FULL_POLL = msg(r"^Poll: .*, anchor: \d+$")
 
 
-def setup() -> Guide:
+def setup(server: Server) -> Guide:
     console.rule("[bold]SSHadow manual test")
+    console.print(f"Server: {server.user}@{server.host}, port {server.port}")
     app = App(find_app())
     while app.started() is not None:
         menu(["Done"], question="SSHadow is running. Quit it, then choose Done.")
 
     # The app can only read a key it's asked to open.
-    key = Path(tempfile.mkdtemp()) / KEY.name
-    shutil.copy(KEY, key)
+    key = Path(tempfile.mkdtemp()) / server.key.name
+    shutil.copy(server.key, key)
+    key.chmod(0o600)
     logs = LogWatcher(PREDICATE)
     launch(app, logs, key)
     reset_settings(app, logs)
@@ -497,27 +528,18 @@ def setup() -> Guide:
     app.send("open", window="events")
     logs.expect(msg("^Opened window: events$"))
 
-    shutil.rmtree(R, ignore_errors=True)
-    R.mkdir()
-    proxy = Proxy(("127.0.0.1", SERVER_PORT), host="::", port=PROXY_PORT)
-    impostor = Impostor(
-        Server(
-            "127.0.0.1",
-            SERVER_PORT,
-            user := getpass.getuser(),
-            KEY,
-            str(R),
-            read_public_key(Path(f"/tmp/ssh-test-server-{user}/host_key_ed25519.pub")),
-        )
-    )
+    remote = server.empty_root()
+    proxy = Proxy((server.host, server.port), host="::", port=PROXY_PORT)
+    impostor = Impostor(server)
 
-    subprocess.run(["open", R], check=True)
-
-    console.print(f"\nArrange the Event Log beside the Finder window on {R}.")
-    console.print("To run commands yourself, first run this in your terminal:")
-    indented(f'export L="{L}" R="{R}"')
+    console.print("\nTo run commands yourself, open two terminals.")
+    console.print("On this Mac:")
+    indented(f'export L="{L}"')
+    console.print("On the server:")
+    indented(f"ssh -i {key} -p {server.port} {server.user}@{server.host}")
+    indented(f'export R="{remote}"')
     menu(["Start"])
-    return Guide(app, logs, proxy, impostor, key)
+    return Guide(app, logs, server, proxy, impostor, key)
 
 
 def launch(app: App, logs: LogWatcher, key: Path) -> None:
@@ -547,8 +569,8 @@ def create_connection(g: Guide) -> None:
             name=NAME,
             host="localhost",
             port=PROXY_PORT,
-            user=getpass.getuser(),
-            path=R,
+            user=g.server.user,
+            path=str(g.remote),
             key=g.key,
         )
         g.logs.expect(msg(rf"Profile created: .*{named(NAME)}"))
@@ -562,8 +584,9 @@ def create_connection(g: Guide) -> None:
             "Open the SSHadow menu and click Add Your First Connection. If you "
             "have other connections, choose Connections… → Add "
             f"Connection instead. Fill in Display Name {NAME}, Hostname "
-            f"localhost, Port {PROXY_PORT} and Remote Path {R}. Turn on Use "
-            f"Private Key and choose {KEY} (press ⇧⌘G and paste the path). "
+            f"localhost, Port {PROXY_PORT}, Username {g.server.user} and Remote "
+            f"Path {g.remote}. Turn on Use Private Key and choose "
+            f"{g.server.key} (press ⇧⌘G and paste the path). "
             "Then turn on Enabled."
         ),
         expect=[
@@ -603,7 +626,7 @@ def mac_changes(g: Guide) -> None:
         checks=[
             matches(
                 "They reached the server",
-                R,
+                g.remote,
                 {
                     "docs": Dir(),
                     "docs/a.txt": File(b"one\n"),
@@ -624,7 +647,7 @@ def mac_changes(g: Guide) -> None:
         checks=[
             matches(
                 "The server matches",
-                R,
+                g.remote,
                 {"docs": Dir(), "docs/b.txt": File(b"one\n")},
             )
         ],
@@ -647,7 +670,9 @@ def server_changes(g: Guide) -> None:
     r = L / "docs/r.txt"
     g.act(
         "Add a file and edit another on the server",
-        run='echo remote > "$R/docs/r.txt"\necho \'server edit\' > "$R/docs/b.txt"',
+        on_server=(
+            'echo remote > "$R/docs/r.txt"\necho "server edit" > "$R/docs/b.txt"'
+        ),
         expect=[
             "Within 10 seconds, r.txt appears in Finder with a cloud icon.",
             (
@@ -674,7 +699,7 @@ def server_changes(g: Guide) -> None:
     )
     g.act(
         "Delete r.txt on the server",
-        run='rm "$R/docs/r.txt"',
+        on_server='rm "$R/docs/r.txt"',
         expect=[
             "Within 10 seconds, r.txt disappears from Finder.",
             (
@@ -701,7 +726,7 @@ def server_changes(g: Guide) -> None:
         checks=[
             until(
                 "b.txt is in the server's trash",
-                exists(R / ".sshadow/trash/b.txt"),
+                exists(g.remote / ".sshadow/trash/b.txt"),
             )
         ],
     )
@@ -733,7 +758,7 @@ def remote_checks(g: Guide) -> None:
     )
     g.act(
         "Change the server while checking manually",
-        run='echo manual > "$R/docs/manual.txt"\necho temp > "$R/docs/remote.tmp"',
+        on_server='echo manual > "$R/docs/manual.txt"\necho temp > "$R/docs/remote.tmp"',
         expect=[
             (
                 "Neither file appears in Finder for the next 15 seconds, though "
@@ -741,7 +766,7 @@ def remote_checks(g: Guide) -> None:
             )
         ],
         checks=[
-            until("They're on the server", exists(R / "docs/remote.tmp")),
+            until("They're on the server", exists(g.remote / "docs/remote.tmp")),
             stays("They stay out of Finder", missing(manual), 15),
         ],
     )
@@ -761,7 +786,8 @@ def remote_checks(g: Guide) -> None:
     )
     g.act(
         "Create a file the server already has",
-        run='echo server > "$R/docs/clash.txt"\necho mac > "$L/docs/clash.txt"',
+        on_server='echo server > "$R/docs/clash.txt"',
+        run='echo mac > "$L/docs/clash.txt"',
         expect=[
             "clash.txt shows up in Finder once, with no clash 2.txt.",
             (
@@ -773,20 +799,18 @@ def remote_checks(g: Guide) -> None:
         checks=[
             until(
                 "The server has the Mac's clash.txt",
-                contains(R / "docs/clash.txt", b"mac\n"),
+                contains(g.remote / "docs/clash.txt", b"mac\n"),
             ),
             until(
                 "The server's clash.txt is in its trash",
-                contains(R / ".sshadow/trash/clash.txt", b"server\n"),
+                contains(g.remote / ".sshadow/trash/clash.txt", b"server\n"),
             ),
         ],
     )
     g.act(
         "Edit clash.txt on both sides",
-        run=(
-            'echo "server edit" > "$R/docs/clash.txt"\n'
-            'echo "mac edit" > "$L/docs/clash.txt"'
-        ),
+        on_server='echo "server edit" > "$R/docs/clash.txt"',
+        run='echo "mac edit" > "$L/docs/clash.txt"',
         expect=[
             "clash.txt in Finder keeps mac edit.",
             (
@@ -799,14 +823,18 @@ def remote_checks(g: Guide) -> None:
         checks=[
             until(
                 "The server has the Mac's edit",
-                contains(R / "docs/clash.txt", b"mac edit\n"),
+                contains(g.remote / "docs/clash.txt", b"mac edit\n"),
             ),
-            until("The server's edit is in its trash", in_trash(b"server edit\n")),
+            until(
+                "The server's edit is in its trash",
+                in_trash(g.remote, b"server edit\n"),
+            ),
         ],
     )
     g.act(
         "Delete clash.txt after the server edits it",
-        run='echo "server again" > "$R/docs/clash.txt"\nrm "$L/docs/clash.txt"',
+        on_server='echo "server again" > "$R/docs/clash.txt"',
+        run='rm "$L/docs/clash.txt"',
         expect=[
             "clash.txt is gone from Finder.",
             (
@@ -816,8 +844,14 @@ def remote_checks(g: Guide) -> None:
             "The Finder Trash has a third clash.txt.",
         ],
         checks=[
-            until("clash.txt is gone from the server", missing(R / "docs/clash.txt")),
-            until("The server's edit is in its trash", in_trash(b"server again\n")),
+            until(
+                "clash.txt is gone from the server",
+                missing(g.remote / "docs/clash.txt"),
+            ),
+            until(
+                "The server's edit is in its trash",
+                in_trash(g.remote, b"server again\n"),
+            ),
         ],
     )
     g.act(
@@ -842,7 +876,7 @@ def remote_checks(g: Guide) -> None:
     auto = L / "docs/auto.txt"
     g.act(
         "Change the server again",
-        run='echo auto > "$R/docs/auto.txt"',
+        on_server='echo auto > "$R/docs/auto.txt"',
         expect=["Within 10 seconds, auto.txt appears in Finder."],
         checks=[until("auto.txt appeared", exists(auto))],
     )
@@ -857,7 +891,7 @@ def ignore_files(g: Guide) -> None:
     old = L / "docs/old.bak"
     g.act(
         "Add a .gitignore on the server",
-        run=(
+        on_server=(
             'printf \'*.bak\\n\' > "$R/docs/.gitignore"\necho old > "$R/docs/old.bak"'
         ),
         expect=[
@@ -923,7 +957,7 @@ def transfers(g: Guide) -> None:
         "menu and pause partway through.",
     )
     g.proxy.rate = MiB
-    big = R / "big.bin"
+    big = g.remote / "big.bin"
     g.act(
         "Write a 30 MB file",
         run='mkfile -n 30m "$L/big.bin"',
@@ -1011,7 +1045,8 @@ def outage(g: Guide) -> None:
         checks=[
             g.logged("Connected", connected(NAME), timeout=90),
             until(
-                "offline.txt uploaded", contains(R / "docs/offline.txt", b"offline\n")
+                "offline.txt uploaded",
+                contains(g.remote / "docs/offline.txt", b"offline\n"),
             ),
         ],
     )
@@ -1185,9 +1220,12 @@ def relaunch(g: Guide) -> None:
     )
     g.act(
         "Change the server while SSHadow is quit",
-        run='echo quit > "$R/docs/while-quit.txt"',
+        on_server='echo quit > "$R/docs/while-quit.txt"',
         checks=[
-            until("while-quit.txt is on the server", exists(R / "docs/while-quit.txt"))
+            until(
+                "while-quit.txt is on the server",
+                exists(g.remote / "docs/while-quit.txt"),
+            )
         ],
     )
     g.act(
@@ -1231,7 +1269,7 @@ def connection_menu(g: Guide) -> None:
     g.act(
         "Copy the SSH command",
         by_hand="Right-click the connection and choose Copy SSH Command.",
-        checks=[clipboard(f"ssh -p {PROXY_PORT} {getpass.getuser()}@localhost")],
+        checks=[clipboard(f"ssh -p {PROXY_PORT} {g.server.user}@localhost")],
         confirm=True,
     )
     g.act(
@@ -1378,7 +1416,7 @@ def disable(g: Guide) -> None:
             Check("The mounted folder is gone", lambda t: wait_for_removal(L, t)),
             matches(
                 "The server kept every file",
-                R,
+                g.remote,
                 {
                     "docs": Dir(),
                     "docs/.gitignore": File(b"*.bak\n"),
@@ -1415,6 +1453,29 @@ def finish(g: Guide) -> None:
         g.verify(g.logged("Deleted", msg(rf"^Profile deleted: .*{named(NAME)}")), 30)
 
 
+def server_from_arguments() -> Server:
+    parser = argparse.ArgumentParser(description="Walk through a manual test.")
+    parser.add_argument(
+        "server",
+        nargs="?",
+        metavar="user@host[:port]",
+        help="the server to test against (default: the Linux test server)",
+    )
+    parser.add_argument(
+        "--key", type=Path, help="a private key the server accepts, no passphrase"
+    )
+    args = parser.parse_args()
+    if args.server is None:
+        return Server.for_tests(REMOTE_FOLDER)
+    if args.key is None:
+        parser.error("give --key with a server")
+    match = re.fullmatch(r"([^@]+)@(.+?)(?::(\d+))?", args.server)
+    if match is None:
+        parser.error(f"{args.server} isn't user@host[:port]")
+    user, host, port = match.groups()
+    return Server(host, int(port or 22), user, args.key.expanduser(), REMOTE_FOLDER)
+
+
 def main() -> None:
     parts: list[tuple[str, list[Callable[[Guide], None]]]] = [
         ("Setup", [create_connection]),
@@ -1426,7 +1487,8 @@ def main() -> None:
         ("Interface", [connection_menu, settings_window, event_log]),
         ("Teardown", [disable]),
     ]
-    g = setup()
+    allow_downloads()
+    g = setup(server_from_arguments())
     try:
         for title, sections in parts:
             g.part(title)
@@ -1441,6 +1503,7 @@ def main() -> None:
         g.proxy.close()
         g.impostor.close()
         g.logs.close()
+        g.server.close()
 
 
 if __name__ == "__main__":

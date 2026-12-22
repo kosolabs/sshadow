@@ -42,22 +42,18 @@ class RemotePath:
         return True
 
     def is_dir(self) -> bool:
-        return self.exists() and stat.S_ISDIR(self._mode())
+        return self.exists() and stat.S_ISDIR(self.lstat().st_mode)
 
     def is_symlink(self) -> bool:
-        return stat.S_ISLNK(self._mode())
+        return stat.S_ISLNK(self.lstat().st_mode)
 
-    def _mode(self) -> int:
-        return self.sftp.lstat(str(self)).st_mode or 0
+    def lstat(self) -> os.stat_result:
+        return _stat_result(self.sftp.lstat(str(self)))
 
     def entries(self) -> Iterator[tuple["RemotePath", os.stat_result]]:
         """Everything in this folder, with attributes that don't follow links."""
         for attrs in self.sftp.listdir_attr(str(self)):
-            mode, size, mtime = attrs.st_mode or 0, attrs.st_size or 0, attrs.st_mtime
-            yield (
-                self / attrs.filename,
-                os.stat_result((mode, 0, 0, 0, 0, 0, size, 0, mtime or 0, 0)),
-            )
+            yield self / attrs.filename, _stat_result(attrs)
 
     def read_bytes(self) -> bytes:
         with self.sftp.open(str(self), "rb") as f:
@@ -120,6 +116,11 @@ def read_public_key(path: Path) -> paramiko.PKey:
     return paramiko.PKey.from_type_string(kind, base64.b64decode(key))
 
 
+def _stat_result(attrs: paramiko.SFTPAttributes) -> os.stat_result:
+    mode, size, mtime = attrs.st_mode or 0, attrs.st_size or 0, attrs.st_mtime or 0
+    return os.stat_result((mode, 0, 0, 0, 0, 0, size, 0, mtime, 0))
+
+
 class Server:
     """The server under test. The tests reach it only over SSH, as SSHadow does.
 
@@ -141,15 +142,17 @@ class Server:
         self.key = key
         self.host_key = host_key
         self._client = self.connect()
-        self.root = RemotePath(self._client.open_sftp(), PurePosixPath(root))
+        sftp = self._client.open_sftp()
+        home = PurePosixPath(sftp.normalize("."))
+        self.root = RemotePath(sftp, home / root)
 
     @classmethod
-    def for_tests(cls) -> "Server":
+    def for_tests(cls, root: str = "/sandboxes/e2e") -> "Server":
         """The Linux test server, at the address the unit tests use too."""
         address = os.environ.get("SSHADOW_LINUX_TEST_SERVER", "127.0.0.1:2249")
         host, _, port = address.rpartition(":")
         host_key = read_public_key(TEST_HOST_KEY)
-        return cls(host, int(port), "test", TEST_KEY, "/sandboxes/e2e", host_key)
+        return cls(host, int(port), "test", TEST_KEY, root, host_key)
 
     def connect(self) -> paramiko.SSHClient:
         client = paramiko.SSHClient()
@@ -173,6 +176,12 @@ class Server:
         transport = self._client.get_transport()
         assert transport is not None
         return transport.get_remote_server_key().fingerprint
+
+    def run(self, script: str) -> None:
+        """Run `script` in the account's shell, and fail if it does."""
+        _, stdout, stderr = self._client.exec_command(script)
+        if status := stdout.channel.recv_exit_status():
+            raise OSError(f"{script!r} exited with {status}: {stderr.read().decode()}")
 
     def empty_root(self) -> RemotePath:
         if self.root.exists():
