@@ -206,6 +206,103 @@ struct AgentUploadTests {
     }
 }
 
+struct AgentWatchTests {
+    /// Never due, so only the agent can find changes.
+    private static let neverDue = PollSettings(
+        interval: .seconds(86_400),
+        idleThreshold: .seconds(86_400),
+        watchedInterval: .seconds(86_400),
+        watchedIdleThreshold: .seconds(86_400)
+    )
+
+    @Test func serverChangesAppearInListedFolders() async throws {
+        let sandbox = try await TestSandbox.linux()
+        sandbox.poll = Self.neverDue
+        try await sandbox.serverFiles
+            .createDirectoryRecursively(at: sandbox.serverPath("sub"))
+        let session = try await startSession(in: sandbox)
+        try await write("", to: "watching.txt", in: sandbox)
+        await expect(eventually: { await has("watching.txt", in: session) })
+
+        try await write("", to: "new.txt", in: sandbox)
+        await expect(eventually: { await has("new.txt", in: session) })
+
+        let subId = try await session.child(name: "sub")
+        _ = try await session.list(for: subId)
+        try await write("", to: "sub/watching.txt", in: sandbox)
+        await expect(eventually: { await has("watching.txt", in: session, subId) })
+
+        try await sandbox.serverFiles
+            .removeFile(at: sandbox.serverPath("sub/watching.txt"))
+        await expect(eventually: { await !has("watching.txt", in: session, subId) })
+        await session.close()
+    }
+
+    @Test func ignoredFoldersAreNotWatched() async throws {
+        let sandbox = try await TestSandbox.linux()
+        sandbox.poll = Self.neverDue
+        try await sandbox.serverFiles
+            .createDirectoryRecursively(at: sandbox.serverPath("build/out"))
+        try await sandbox.serverFiles
+            .createDirectoryRecursively(at: sandbox.serverPath("src"))
+        let requests = "\(sandbox.agentInstall.serverDirectory)/requests"
+        try await wrapAgent(in: sandbox, with: "tee \(requests) | \"$AGENT\" \"$1\"")
+        let session = try await startSession(in: sandbox)
+        let buildId = try await session.child(name: "build")
+        _ = try await session.list(for: buildId)
+        _ = try await session.list(for: session.child(of: buildId, name: "out"))
+        await expect(eventually: {
+            await lastWatched(requests, in: sandbox) == ["", "build", "build/out"]
+        })
+
+        try await write("build/", to: ".sshadowignore", in: sandbox)
+        _ = try await session.list(for: session.child(name: "src"))
+
+        await expect(eventually: { await lastWatched(requests, in: sandbox) == ["", "src"] })
+        await session.close()
+    }
+
+    @Test func missedChangesAreFoundByAFullPoll() async throws {
+        let sandbox = try await TestSandbox.linux()
+        sandbox.poll = Self.neverDue
+        try await wrapAgent(
+            in: sandbox,
+            with: """
+                echo '{"protocol":1}'
+                read -r line
+                echo '{"id":1,"ok":{"unwatched":[]}}'
+                sleep 2
+                touch "$1/late.txt"
+                echo '{"event":"missed"}'
+                cat >/dev/null
+                """
+        )
+        let session = try await startSession(in: sandbox)
+
+        await expect(eventually: { await has("late.txt", in: session) })
+        await session.close()
+    }
+}
+
+private func has(
+    _ name: String,
+    in session: Session,
+    _ parentId: NSFileProviderItemIdentifier = .rootContainer
+) async -> Bool {
+    (try? await session.child(of: parentId, name: name)) != nil
+}
+
+/// The folders in the last watch request a wrapped agent wrote to `requests`.
+private func lastWatched(_ requests: String, in sandbox: TestSandbox) async -> [String]? {
+    struct Watch: Decodable {
+        let paths: [String]
+    }
+    guard let lines = try? await contents(of: requests, in: sandbox).split(separator: "\n"),
+        let last = lines.last
+    else { return nil }
+    return try? JSONDecoder().decode(Watch.self, from: Data(last.utf8)).paths
+}
+
 /// Opens a session and waits until its agent runs.
 private func startSession(in sandbox: TestSandbox) async throws -> Session {
     sandbox.usesAgent = true

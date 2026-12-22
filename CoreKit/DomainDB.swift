@@ -9,6 +9,9 @@ private let logger = Logger(category: "DomainDB")
 actor DomainDB {
     private static let factory = Factory()
 
+    /// Increases whenever `enumeratedFolders` may have changed.
+    private(set) var foldersRevision = 0
+
     private actor Factory {
         func open(config: ModelConfiguration) async throws -> DomainDB {
             let db = try DomainDB(
@@ -118,6 +121,7 @@ actor DomainDB {
         name newName: String
     ) throws {
         let item = try model(for: id)
+        foldersChange(with: item)
         item.parent = try model(for: parentId)
         item.name = newName
 
@@ -142,6 +146,7 @@ actor DomainDB {
 
     func remove(_ ids: [NSFileProviderItemIdentifier]) throws {
         for item in try ids.map(model) {
+            foldersChange(with: item)
             modelContext.delete(item)
         }
         try modelContext.save()
@@ -183,7 +188,26 @@ actor DomainDB {
     ) throws {
         let item = try model(for: id)
         item.enumeratedAt = date
+        foldersChange(with: item)
         try modelContext.save()
+    }
+
+    /// The folders whose contents are known, by path.
+    func enumeratedFolders() throws -> [String: NSFileProviderItemIdentifier] {
+        let descriptor = FetchDescriptor<ItemModel>(
+            predicate: #Predicate { $0.enumeratedAt != nil }
+        )
+        let folders = try modelContext.fetch(descriptor).filter { $0.kind == .folder }
+        return try Dictionary(
+            folders.map { (try path(for: $0.id), $0.id) },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    private func foldersChange(with item: ItemModel) {
+        if item.enumeratedAt != nil {
+            foldersRevision += 1
+        }
     }
 
     func refresh(

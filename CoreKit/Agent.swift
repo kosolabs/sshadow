@@ -39,6 +39,14 @@ package final class Agent: Sendable {
         case launchFailed(String)
     }
 
+    /// What the agent reports on its own, as it watches folders.
+    enum Event: Equatable {
+        /// The contents of the folders at these paths changed.
+        case changed([String])
+        /// Changes happened that the agent can't name.
+        case missed
+    }
+
     /// The agent stopped before answering, so whether it carried out the
     /// request is unknown.
     struct Unanswered: Error {}
@@ -70,11 +78,20 @@ package final class Agent: Sendable {
 
     static let protocolVersion = 1
 
+    /// Ends when the agent stops.
+    let events: AsyncStream<Event>
+
     private let channel: SSHChannel
     private let requests: Requests
     private let reader: Task<Void, Never>
 
-    private init(channel: SSHChannel, requests: Requests, reader: Task<Void, Never>) {
+    private init(
+        events: AsyncStream<Event>,
+        channel: SSHChannel,
+        requests: Requests,
+        reader: Task<Void, Never>
+    ) {
+        self.events = events
         self.channel = channel
         self.requests = requests
         self.reader = reader
@@ -82,10 +99,6 @@ package final class Agent: Sendable {
 
     deinit {
         reader.cancel()
-    }
-
-    func exited() async {
-        await reader.value
     }
 }
 
@@ -163,6 +176,7 @@ extension Agent {
         ssh: SSHClient
     ) async throws -> Agent {
         let (hello, helloSent) = AsyncStream<Result<SSHChannel, any Error>>.makeStream()
+        let (events, eventSent) = AsyncStream<Event>.makeStream()
         let requests = Requests()
         let reader = Task {
             var started = false
@@ -173,7 +187,11 @@ extension Agent {
                     started = true
                     helloSent.yield(.success(channel))
                     while let line = try await lines.next() {
-                        requests.receive(line)
+                        if let event = try? JSONDecoder().decode(Event.self, from: line) {
+                            eventSent.yield(event)
+                        } else {
+                            requests.receive(line)
+                        }
                     }
                 }
                 logger.notice("Agent exited: \(path)")
@@ -185,10 +203,16 @@ extension Agent {
                 }
             }
             requests.stop()
+            eventSent.finish()
             helloSent.finish()
         }
         for await result in hello {
-            return Agent(channel: try result.get(), requests: requests, reader: reader)
+            return Agent(
+                events: events,
+                channel: try result.get(),
+                requests: requests,
+                reader: reader
+            )
         }
         throw Unavailable.launchFailed("exited without a hello")
     }
@@ -219,7 +243,7 @@ extension Agent {
     /// agent had already stopped.
     func swap(_ a: String, _ b: String) async throws -> Bool {
         let response = try await requests.send(over: channel) { id in
-            Request(id: id, op: "swap", a: a, b: b)
+            Request.Swap(id: id, a: a, b: b)
         }
         guard let response else { return false }
         if let error = response.error {
@@ -228,13 +252,55 @@ extension Agent {
         }
         return true
     }
+
+    /// Watches these folders, given by their paths relative to the root,
+    /// instead of the current ones. Returns the ones the agent couldn't watch.
+    func watch(_ paths: [String]) async throws -> [String] {
+        let response = try await requests.send(over: channel) { id in
+            Request.Watch(id: id, paths: paths)
+        }
+        if let error = response?.error {
+            logger.info("Agent can't watch: \(error.code), \(error.message)")
+        }
+        return response?.ok?.unwatched ?? paths
+    }
 }
 
-private struct Request: Encodable {
-    let id: UInt64
-    let op: String
-    let a: String
-    let b: String
+extension Agent.Event: Decodable {
+    private enum CodingKeys: CodingKey {
+        case event
+        case paths
+    }
+
+    private enum Name: String, Decodable {
+        case changed
+        case missed
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        switch try container.decode(Name.self, forKey: .event) {
+        case .changed:
+            self = .changed(try container.decode([String].self, forKey: .paths))
+        case .missed:
+            self = .missed
+        }
+    }
+}
+
+private enum Request {
+    struct Swap: Encodable {
+        let id: UInt64
+        var op = "swap"
+        let a: String
+        let b: String
+    }
+
+    struct Watch: Encodable {
+        let id: UInt64
+        var op = "watch"
+        let paths: [String]
+    }
 }
 
 private struct Response: Decodable {
@@ -243,7 +309,12 @@ private struct Response: Decodable {
         let message: String
     }
 
+    struct Watching: Decodable {
+        let unwatched: [String]
+    }
+
     let id: UInt64
+    let ok: Watching?
     let error: Failure?
 }
 
@@ -262,7 +333,7 @@ private final class Requests: Sendable {
     /// Returns nil without sending if the agent has stopped.
     func send(
         over channel: SSHChannel,
-        _ request: (UInt64) -> Request
+        _ request: (UInt64) -> some Encodable
     ) async throws -> Response? {
         let id = state.withLock { state in
             state.lastId += 1
