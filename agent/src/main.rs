@@ -1,13 +1,16 @@
 mod protocol;
 mod root;
+mod watch;
 
 use std::io::{self, BufRead, Write};
 use std::process::ExitCode;
+use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 
-use protocol::{Error, ErrorCode, Hello, Op, PROTOCOL_VERSION, Request, Response};
-use root::Root;
+use protocol::{Error, ErrorCode, Hello, Op, PROTOCOL_VERSION, Reply, Request, Response};
+use root::{Root, relative};
+use watch::Watcher;
 
 fn main() -> ExitCode {
     let Some(path) = std::env::args_os().nth(1) else {
@@ -21,7 +24,7 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match serve(&root, io::stdin().lock(), io::stdout().lock()) {
+    match serve(&root, io::stdin().lock(), io::stdout()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("Failed to serve: {error}");
@@ -30,34 +33,68 @@ fn main() -> ExitCode {
     }
 }
 
-fn serve(root: &Root, input: impl BufRead, mut output: impl Write) -> io::Result<()> {
+fn serve(root: &Root, input: impl BufRead, output: impl Write + Send + 'static) -> io::Result<()> {
+    let output = Arc::new(Mutex::new(output));
+    let mut session = Session {
+        root,
+        watcher: None,
+        output: output.clone(),
+    };
     let hello = Hello {
         protocol: PROTOCOL_VERSION,
     };
-    send(&mut output, &hello)?;
+    send(&output, &hello)?;
     for line in input.lines() {
         let response = match serde_json::from_str::<Request>(&line?) {
             Ok(request) => Response {
                 id: Some(request.id),
-                outcome: perform(root, request.op).into(),
+                outcome: session.perform(request.op).into(),
             },
             Err(error) => Response {
                 id: None,
                 outcome: Err(Error::new(ErrorCode::InvalidRequest, error)).into(),
             },
         };
-        send(&mut output, &response)?;
+        send(&output, &response)?;
     }
     Ok(())
 }
 
-fn perform(root: &Root, op: Op) -> Result<(), Error> {
-    match op {
-        Op::Swap { a, b } => root.swap(&a, &b),
+struct Session<'a, W> {
+    root: &'a Root,
+    watcher: Option<Watcher>,
+    output: Arc<Mutex<W>>,
+}
+
+impl<W: Write + Send + 'static> Session<'_, W> {
+    fn perform(&mut self, op: Op) -> Result<Reply, Error> {
+        match op {
+            Op::Swap { a, b } => self.root.swap(&a, &b).map(|()| Reply::Swapped),
+            Op::Watch { paths } => self.watch(paths),
+        }
+    }
+
+    fn watch(&mut self, paths: Vec<String>) -> Result<Reply, Error> {
+        for path in paths.iter().filter(|path| !path.is_empty()) {
+            relative(path)?;
+        }
+        let watcher = match self.watcher.take() {
+            Some(watcher) => watcher,
+            None => {
+                let output = self.output.clone();
+                self.root.watcher(move |event| {
+                    // Fails once the connection is gone, which ends the agent.
+                    let _ = send(&output, &event);
+                })?
+            }
+        };
+        let unwatched = self.watcher.insert(watcher).watch(paths);
+        Ok(Reply::Watching { unwatched })
     }
 }
 
-fn send(output: &mut impl Write, message: &impl Serialize) -> io::Result<()> {
+fn send(output: &Mutex<impl Write>, message: &impl Serialize) -> io::Result<()> {
+    let mut output = output.lock().unwrap();
     serde_json::to_writer(&mut *output, message)?;
     output.write_all(b"\n")?;
     output.flush()
@@ -69,6 +106,19 @@ mod tests {
     use serde_json::{Value, json};
     use std::fs;
 
+    #[derive(Clone, Default)]
+    struct Output(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Output {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().write(bytes)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
     fn exchange(requests: &[Value]) -> (tempfile::TempDir, Vec<Value>) {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("a"), "A").unwrap();
@@ -76,10 +126,13 @@ mod tests {
         let root = Root::open(dir.path()).unwrap();
         let input: String = requests.iter().map(|r| format!("{r}\n")).collect();
 
-        let mut output = Vec::new();
-        serve(&root, input.as_bytes(), &mut output).unwrap();
+        let output = Output::default();
+        serve(&root, input.as_bytes(), output.clone()).unwrap();
 
         let messages = output
+            .0
+            .lock()
+            .unwrap()
             .split(|&byte| byte == b'\n')
             .filter(|line| !line.is_empty())
             .map(|line| serde_json::from_slice(line).unwrap())
@@ -104,6 +157,20 @@ mod tests {
         assert_eq!(messages[2]["id"], 2);
         assert_eq!(messages[2]["error"]["code"], "notFound");
         assert_eq!(fs::read_to_string(dir.path().join("a")).unwrap(), "B");
+    }
+
+    #[test]
+    fn watch_answers_with_the_folders_it_cannot_watch() {
+        let (_dir, messages) = exchange(&[
+            json!({"id": 1, "op": "watch", "paths": ["", "missing"]}),
+            json!({"id": 2, "op": "watch", "paths": ["../outside"]}),
+        ]);
+
+        assert_eq!(
+            messages[1],
+            json!({"id": 1, "ok": {"unwatched": ["missing"]}})
+        );
+        assert_eq!(messages[2]["error"]["code"], "invalidPath");
     }
 
     #[test]
