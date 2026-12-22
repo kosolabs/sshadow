@@ -2,6 +2,7 @@ import Common
 import CryptoKit
 import Foundation
 import SwiftRussh
+import Synchronization
 
 private let logger = Logger(category: "Agent")
 
@@ -38,6 +39,10 @@ package final class Agent: Sendable {
         case launchFailed(String)
     }
 
+    /// The agent stopped before answering, so whether it carried out the
+    /// request is unknown.
+    struct Unanswered: Error {}
+
     private struct Hello: Decodable {
         let version: Int
 
@@ -65,18 +70,22 @@ package final class Agent: Sendable {
 
     static let protocolVersion = 1
 
-    private let channel: Task<Void, Never>
+    private let channel: SSHChannel
+    private let requests: Requests
+    private let reader: Task<Void, Never>
 
-    private init(channel: Task<Void, Never>) {
+    private init(channel: SSHChannel, requests: Requests, reader: Task<Void, Never>) {
         self.channel = channel
+        self.requests = requests
+        self.reader = reader
     }
 
     deinit {
-        channel.cancel()
+        reader.cancel()
     }
 
     func exited() async {
-        await channel.value
+        await reader.value
     }
 }
 
@@ -136,16 +145,19 @@ extension Agent {
         root: String,
         ssh: SSHClient
     ) async throws -> Agent {
-        let (hello, helloSent) = AsyncStream<Result<Void, any Error>>.makeStream()
-        let channel = Task {
+        let (hello, helloSent) = AsyncStream<Result<SSHChannel, any Error>>.makeStream()
+        let requests = Requests()
+        let reader = Task {
             var started = false
             do {
                 try await ssh.execute("\(quoted(path)) \(quoted(root))") { channel in
                     var lines = Lines(channel.stdout.makeAsyncIterator())
                     try await checkHello(lines.next(), channel: channel)
                     started = true
-                    helloSent.yield(.success(()))
-                    while try await lines.next() != nil {}
+                    helloSent.yield(.success(channel))
+                    while let line = try await lines.next() {
+                        requests.receive(line)
+                    }
                 }
                 logger.notice("Agent exited: \(path)")
             } catch {
@@ -155,11 +167,11 @@ extension Agent {
                     helloSent.yield(.failure(error))
                 }
             }
+            requests.stop()
             helloSent.finish()
         }
         for await result in hello {
-            try result.get()
-            return Agent(channel: channel)
+            return Agent(channel: try result.get(), requests: requests, reader: reader)
         }
         throw Unavailable.launchFailed("exited without a hello")
     }
@@ -179,6 +191,109 @@ extension Agent {
                 "unexpected hello: \(String(decoding: line, as: UTF8.self))"
             )
         }
+    }
+}
+
+// MARK: - Requests
+
+extension Agent {
+    /// Atomically swaps two paths relative to the root. Returns false if
+    /// nothing was swapped: the server can't, a path doesn't exist, or the
+    /// agent had already stopped.
+    func swap(_ a: String, _ b: String) async throws -> Bool {
+        let response = try await requests.send(over: channel) { id in
+            Request(id: id, op: "swap", a: a, b: b)
+        }
+        guard let response else { return false }
+        if let error = response.error {
+            logger.info("Agent didn't swap: \(error.code), \(error.message)")
+            return false
+        }
+        return true
+    }
+}
+
+private struct Request: Encodable {
+    let id: UInt64
+    let op: String
+    let a: String
+    let b: String
+}
+
+private struct Response: Decodable {
+    struct Failure: Decodable {
+        let code: String
+        let message: String
+    }
+
+    let id: UInt64
+    let error: Failure?
+}
+
+/// Matches the agent's responses to the requests waiting for them.
+private final class Requests: Sendable {
+    private typealias Waiter = CheckedContinuation<Response?, any Error>
+
+    private struct State {
+        var lastId: UInt64 = 0
+        var waiting: [UInt64: Waiter] = [:]
+        var stopped = false
+    }
+
+    private let state = Mutex(State())
+
+    /// Returns nil without sending if the agent has stopped.
+    func send(
+        over channel: SSHChannel,
+        _ request: (UInt64) -> Request
+    ) async throws -> Response? {
+        let id = state.withLock { state in
+            state.lastId += 1
+            return state.lastId
+        }
+        let line = try JSONEncoder().encode(request(id)) + Data("\n".utf8)
+
+        return try await withCheckedThrowingContinuation { waiter in
+            let waiting = state.withLock { state in
+                guard !state.stopped else { return false }
+                state.waiting[id] = waiter
+                return true
+            }
+            guard waiting else {
+                waiter.resume(returning: nil)
+                return
+            }
+            Task {
+                do {
+                    try await channel.write(line)
+                } catch {
+                    take(id)?.resume(throwing: Agent.Unanswered())
+                }
+            }
+        }
+    }
+
+    func receive(_ line: Data) {
+        guard let response = try? JSONDecoder().decode(Response.self, from: line) else {
+            logger.error("Unexpected line from the agent: \(String(decoding: line, as: UTF8.self))")
+            return
+        }
+        take(response.id)?.resume(returning: response)
+    }
+
+    func stop() {
+        let waiting = state.withLock { state in
+            state.stopped = true
+            defer { state.waiting = [:] }
+            return state.waiting
+        }
+        for waiter in waiting.values {
+            waiter.resume(throwing: Agent.Unanswered())
+        }
+    }
+
+    private func take(_ id: UInt64) -> Waiter? {
+        state.withLock { $0.waiting.removeValue(forKey: id) }
     }
 }
 

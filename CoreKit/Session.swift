@@ -23,6 +23,8 @@ package actor Session {
     package typealias Evictor =
         @Sendable (NSFileProviderItemIdentifier) async throws -> Void
 
+    private static let staging = ".sshadow/uploads"
+
     private let config: ConnectionConfig
     private let ssh: SSHClient
     private let sftp: SFTPClient
@@ -944,7 +946,11 @@ extension Session {
         } catch CoreError.itemNotFound {
             return false
         }
-        return attrs.itemSize != item.size
+        return differs(attrs, from: item)
+    }
+
+    private func differs(_ attrs: SFTPAttributes, from item: Item) -> Bool {
+        attrs.itemSize != item.size
             || attrs.modifyTime?.truncate() != item.modifyTime
     }
 
@@ -958,7 +964,20 @@ extension Session {
             try await sftp.attributesIfExists(at: conflictPath) != nil
         }
         guard exists else { return }
+        try await moveConflictToTrash(
+            name,
+            in: parentId,
+            from: conflictPath,
+            keeping: keptId
+        )
+    }
 
+    private func moveConflictToTrash(
+        _ name: String,
+        in parentId: NSFileProviderItemIdentifier,
+        from conflictPath: String,
+        keeping keptId: NSFileProviderItemIdentifier?
+    ) async throws {
         let trashName = try await freeTrashName(for: name)
         let trashPath = try await path(for: trashName, in: .trashContainer)
         let from = await ref(for: name, in: parentId)
@@ -1306,6 +1325,7 @@ extension Session {
         ) {
             let kind = manifest.root.kind
             let staged = stagingName()
+            let swapped: Bool
             let writeStaged = {
                 try await self.write(
                     manifest,
@@ -1337,8 +1357,8 @@ extension Session {
                         keeping: baseRevision == nil ? nil : edited?.id
                     )
                 }
-                let target = try await path(for: name, in: parentId)
-                try await creatingTrash(in: parentId) {
+                let target = try await db.path(for: name, in: parentId)
+                swapped = try await creatingTrash(in: parentId) {
                     try await install(
                         staged,
                         at: target,
@@ -1357,6 +1377,9 @@ extension Session {
                     throw CoreError.cannotSynchronize
                 }
             }
+            if swapped {
+                try await clearDisplaced(staged, by: name, in: parentId)
+            }
         }
 
         let kind: Item.Kind =
@@ -1368,32 +1391,68 @@ extension Session {
         return item
     }
 
+    /// Returns whether the upload was swapped with the version it replaces,
+    /// which then has the upload's place in staging.
     private func install(
         _ staged: String,
         at target: String,
         kind: Manifest.Entry.Kind,
         replacing: Bool
-    ) async throws {
+    ) async throws -> Bool {
+        let targetPath = config.path(for: target)
         guard replacing else {
             try await sftp.moveWithoutReplacing(
                 from: stagingPath(staged),
-                to: target
+                to: targetPath
             )
-            return
+            return false
         }
-        guard kind == .folder, try await sftp.isDirectory(at: target) else {
-            try await sftp.move(from: stagingPath(staged), to: target)
-            return
+        if let agent, try await agent.swap("\(Self.staging)/\(staged)", target) {
+            return true
+        }
+        guard kind == .folder, try await sftp.isDirectory(at: targetPath) else {
+            try await sftp.move(from: stagingPath(staged), to: targetPath)
+            return false
         }
         let old = stagingName()
-        try await sftp.move(from: target, to: stagingPath(old))
+        try await sftp.move(from: targetPath, to: stagingPath(old))
         do {
-            try await sftp.move(from: stagingPath(staged), to: target)
+            try await sftp.move(from: stagingPath(staged), to: targetPath)
         } catch {
-            try? await sftp.move(from: stagingPath(old), to: target)
+            try? await sftp.move(from: stagingPath(old), to: targetPath)
             throw error
         }
         await removeStaged(old, kind: kind)
+        return false
+    }
+
+    /// Removes the version an upload was swapped with, or moves it to the
+    /// trash if the server changed it after the upload checked for conflicts.
+    private func clearDisplaced(
+        _ staged: String,
+        by name: String,
+        in parentId: NSFileProviderItemIdentifier
+    ) async throws {
+        let path = stagingPath(staged)
+        let attrs = try await sftp.attributes(at: path, followSymlinks: false)
+        let isFolder = attrs.type == .directory
+        let edited = try? await db.child(of: parentId, name: name)
+        // XFS gives a folder a new modify time when it's swapped, so a
+        // folder's says nothing about whether it changed.
+        let unchanged =
+            edited.map {
+                isFolder ? $0.kind.isDirectory : !differs(attrs, from: $0)
+            } ?? false
+        if unchanged {
+            await removeStaged(staged, kind: isFolder ? .folder : .file(size: 0))
+        } else {
+            try await moveConflictToTrash(
+                name,
+                in: parentId,
+                from: path,
+                keeping: edited?.id
+            )
+        }
     }
 
     private func write(
@@ -1641,7 +1700,7 @@ extension Session {
     }
 
     private var stagingPath: String {
-        config.path(for: ".sshadow/uploads")
+        config.path(for: Self.staging)
     }
 
     private func stagingPath(_ name: String) -> String {
