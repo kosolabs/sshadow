@@ -55,6 +55,8 @@ package actor Session {
     private(set) var ignoreFilenames: [String]
     private var agent: Agent?
     private var agentTask: Task<Void, Never>?
+    private var agentFolders: [String: NSFileProviderItemIdentifier] = [:]
+    private var agentFoldersRevision: Int?
     private var watched: Set<NSFileProviderItemIdentifier> = []
     private let schedule: PollSchedule
     private var pollTask: Task<Void, Never>?
@@ -189,6 +191,33 @@ extension Session {
         startAgent()
     }
 
+    func tick() async throws {
+        guard !gate.isBusy else { return }
+        try await updateAgentFolders()
+        switch schedule.next(
+            now: ContinuousClock.now,
+            userIdle: idleTimeProvider()
+        ) {
+        case .pollAll:
+            try await pollAll()
+        case .pollWatched:
+            try await pollWatched()
+        case .wait:
+            break
+        }
+    }
+
+    func stop() {
+        agentTask?.cancel()
+        reconcileTask?.cancel()
+        pollTask?.cancel()
+        pollTask = nil
+    }
+}
+
+// MARK: - Agent
+
+extension Session {
     private func startAgent() {
         guard config.usesAgent else { return }
         agentTask = Task {
@@ -207,32 +236,68 @@ extension Session {
             logger.notice("Agent started: \(config)")
             await noticeHandler(.agent(running: true))
 
-            await agent.exited()
+            for await event in agent.events {
+                switch event {
+                case .changed(let paths):
+                    await pollChanged(paths)
+                case .missed:
+                    logger.notice("Agent missed changes, polling: \(config)")
+                    schedule.requestPollAll(at: ContinuousClock.now)
+                }
+            }
             guard !Task.isCancelled else { return }
             self.agent = nil
             await noticeHandler(.agent(running: false))
         }
     }
 
-    func tick() async throws {
-        guard !gate.isBusy else { return }
-        switch schedule.next(
-            now: ContinuousClock.now,
-            userIdle: idleTimeProvider()
-        ) {
-        case .pollAll:
-            try await pollAll()
-        case .pollWatched:
-            try await pollWatched()
-        case .wait:
-            break
+    private func pollChanged(_ paths: [String]) async {
+        do {
+            try await poll(Set(paths.compactMap { agentFolders[$0] }))
+        } catch is CancellationError {
+            logger.debug("Poll of changed folders interrupted")
+        } catch {
+            logger.error("Poll of changed folders failed: \(error)")
         }
     }
 
-    func stop() {
-        reconcileTask?.cancel()
-        pollTask?.cancel()
-        pollTask = nil
+    /// Keeps the agent watching the folders that polling covers. Folders it
+    /// starts watching are polled once, for changes made just before.
+    private func updateAgentFolders() async throws {
+        guard let agent else { return }
+        let revision = await db.foldersRevision
+        guard revision != agentFoldersRevision else { return }
+        agentFoldersRevision = revision
+
+        let folders = schedule.settings == nil ? [:] : try await polledFolders()
+        guard folders != agentFolders else { return }
+        let added = folders.filter { agentFolders[$0.key] != $0.value }
+        agentFolders = folders
+        guard let unwatched = try? await agent.watch(folders.keys.sorted()) else {
+            return
+        }
+        logger.notice(
+            "Agent watching: \(folders.count - unwatched.count) folder(s), not watching: \(unwatched)"
+        )
+        try await poll(Set(added.values))
+    }
+
+    private func polledFolders() async throws
+        -> [String: NSFileProviderItemIdentifier]
+    {
+        var folders = try await db.enumeratedFolders()
+        var ignored: Set<String> = []
+        for path in folders.keys.sorted() where !path.isEmpty {
+            let parent = (path as NSString).deletingLastPathComponent
+            let name = (path as NSString).lastPathComponent
+            if ignored.contains(parent)
+                || ignores.rule(ignoring: name, in: parent, isDirectory: true) != nil
+            {
+                ignored.insert(path)
+                folders[path] = nil
+            }
+        }
+        return folders
     }
 }
 
@@ -247,6 +312,7 @@ extension Session {
     func updatePoll(_ newPoll: PollSettings?) {
         guard newPoll != schedule.settings else { return }
         schedule.update(settings: newPoll)
+        agentFoldersRevision = nil
         logger.notice(
             "Poll updated: \(newPoll.map(String.init(describing:)) ?? "manual")"
         )
@@ -392,38 +458,45 @@ extension Session {
     }
 
     func pollWatched() async throws {
-        let newChanges: [Change] = try await gate.reconcile {
-            guard !watched.isEmpty else { return [] }
+        try await poll(watched)
+        schedule.recordPollWatched(at: ContinuousClock.now)
+    }
 
+    private func poll(_ itemIds: Set<NSFileProviderItemIdentifier>) async throws {
+        guard !itemIds.isEmpty else { return }
+        let newChanges = try await gate.reconcile {
             logger.info(
-                "Poll: \(config.url), anchor: \(anchor), items: \(watched)"
+                "Poll: \(config.url), anchor: \(anchor), items: \(itemIds)"
             )
 
-            let reconcileTask = Task { try await reconcileWatched() }
+            let reconcileTask = Task { try await reconcile(itemIds) }
             self.reconcileTask = reconcileTask
             defer { self.reconcileTask = nil }
             return try await reconcileTask.value
         }
 
-        schedule.recordPollWatched(at: ContinuousClock.now)
-        guard !newChanges.isEmpty else {
-            return
-        }
+        guard !newChanges.isEmpty else { return }
 
         record(newChanges)
 
         logger.notice(
-            "Polled: \(newChanges.count) change(s), anchor: \(anchor), items: \(watched)"
+            "Polled: \(newChanges.count) change(s), anchor: \(anchor), items: \(itemIds)"
         )
         log.notice("Detected \(newChanges.count) change(s) on server")
         await changesDetectedHandler()
     }
 
     func reconcileWatched() async throws -> [Change] {
+        try await reconcile(watched)
+    }
+
+    private func reconcile(
+        _ itemIds: Set<NSFileProviderItemIdentifier>
+    ) async throws -> [Change] {
         await materialized.refresh().value
         var allChanges: [Change] = []
 
-        for itemId in Array(watched) {
+        for itemId in itemIds {
             try Task.checkCancellation()
             do {
                 let item = try await db.item(for: itemId)
@@ -441,7 +514,7 @@ extension Session {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                logger.error("Reconcile watched \(itemId) failed: \(error)")
+                logger.error("Reconcile \(itemId) failed: \(error)")
             }
         }
 
@@ -1234,6 +1307,7 @@ extension Session {
             logger.info(message)
             fileLog.info(message)
         }
+        agentFoldersRevision = nil
         if poll { schedule.requestPollAll(at: ContinuousClock.now) }
         await ignoreRulesChangedHandler()
     }
