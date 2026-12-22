@@ -77,6 +77,7 @@ final class TestCommands {
                 path: params.string("path"),
                 key: params.required("key"),
                 ignoreFilenames: params.strings("ignore_filenames"),
+                usesAgent: params.bool("uses_agent")
             )
         case "settings":
             try updateSettings(params)
@@ -129,6 +130,7 @@ final class TestCommands {
         path: String?,
         key: String,
         ignoreFilenames: [String]?,
+        usesAgent: Bool?
     ) async throws {
         let config = ConnectionConfigModel(
             name: name,
@@ -140,6 +142,7 @@ final class TestCommands {
             bookmark: try bookmark(forPrivateKeyAt: key),
             ignoreFilenames: ignoreFilenames
         )
+        config.usesAgent = usesAgent
 
         let context = SSHadowApp.modelContainer.mainContext
         for existing in try configs(named: name) {
@@ -234,11 +237,14 @@ private enum Param: Decodable {
     case string(String)
     case strings([String])
     case int(Int)
+    case bool(Bool)
 
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let value = try? container.decode(Int.self) {
             self = .int(value)
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
         } else if let values = try? container.decode([String].self) {
             self = .strings(values)
         } else {
@@ -273,6 +279,17 @@ extension [String: Param] {
         default:
             throw TestCommands.Error(
                 message: "parameter \"\(name)\" must be a number"
+            )
+        }
+    }
+
+    fileprivate func bool(_ name: String) throws -> Bool? {
+        switch self[name] {
+        case nil: nil
+        case .bool(let value): value
+        default:
+            throw TestCommands.Error(
+                message: "parameter \"\(name)\" must be true or false"
             )
         }
     }
