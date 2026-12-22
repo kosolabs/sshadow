@@ -33,6 +33,30 @@ struct AgentTests {
         await ssh.close()
     }
 
+    @Test func startRemovesOnlyAgentsUnusedForAMonth() async throws {
+        let sandbox = try await TestSandbox.linux()
+        let ssh = try await connect(sandbox)
+        _ = try await start(sandbox, ssh: ssh)
+        let agent = try #require(try await installed(in: sandbox).first)
+        let directory = sandbox.agentInstall.serverDirectory
+        let unused = "\(directory)/agent-unused"
+        let recent = "\(directory)/agent-recent"
+        try await create(unused, with: "", in: sandbox)
+        try await create(recent, with: "", in: sandbox)
+        for (path, days) in [(agent, 40.0), (unused, 40.0), (recent, 20.0)] {
+            try await sandbox.serverFiles.setAttributes(
+                at: path,
+                accessTime: Date(timeIntervalSinceNow: -days * 24 * 60 * 60),
+                modifyTime: Date(timeIntervalSinceNow: -days * 24 * 60 * 60)
+            )
+        }
+
+        _ = try await start(sandbox, ssh: ssh)
+
+        #expect(try await Set(installed(in: sandbox)) == [agent, recent])
+        await ssh.close()
+    }
+
     @Test func startFailsWhenTheAgentDoesNotSayHello() async throws {
         let sandbox = try await TestSandbox.linux()
         let ssh = try await connect(sandbox)
