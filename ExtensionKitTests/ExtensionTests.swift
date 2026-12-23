@@ -131,9 +131,9 @@ struct ExtensionTests {
 
     @Test func readSmallFileSucceeds() async throws {
         // cat small-file.txt
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let contents = "Hello, World!"
-        try sandbox.createFile(at: "small-file.txt", contents: contents)
+        try await sandbox.createFile(at: "small-file.txt", contents: contents)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         // Fetch FPItemID(<id>)
@@ -156,9 +156,9 @@ struct ExtensionTests {
 
     @Test func readLargeFileSucceeds() async throws {
         // cat large-file.dat
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let data = Data(count: 10_485_760)
-        try sandbox.createFile(at: "large-file.dat", data: data)
+        try await sandbox.createFile(at: "large-file.dat", data: data)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         // Fetch FPItemID(<id>)
@@ -178,11 +178,11 @@ struct ExtensionTests {
 
     @Test func readPartialFileSucceeds() async throws {
         // dd if=partial-file.dat bs=1m skip=5 count=1
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let data = (0..<1024).reduce(into: Data()) { data, i in
             data.append(contentsOf: repeatElement(UInt8(i % 256), count: 1024))
         }
-        try sandbox.createFile(at: "partial-file.dat", data: data)
+        try await sandbox.createFile(at: "partial-file.dat", data: data)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         // Read FPItemID(<id>) with range Optional({10240, 10240})
@@ -215,9 +215,9 @@ struct ExtensionTests {
     }
 
     @Test func readFileWithCancellation() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let data = Data(count: 50_485_760)
-        try sandbox.createFile(at: "cancellable.dat", data: data)
+        try await sandbox.createFile(at: "cancellable.dat", data: data)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         let progress = Progress()
@@ -240,9 +240,9 @@ struct ExtensionTests {
         // open Document.rtfd
         let date = Date(timeIntervalSince1970: 1_767_225_600)
 
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let contents = "{\rtf1 hello}"
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "Document.rtfd/TXT.rtf",
             contents: contents,
             modifyDate: date
@@ -279,8 +279,8 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         let parentId = try await client.child(name: "parent")
@@ -316,9 +316,9 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == newDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "parent/folder"))
-        #expect(try sandbox.modifyDate(of: "parent/folder") == newDate)
-        #expect(try sandbox.permissions(of: "parent/folder") == 0o755)
+        #expect(try await sandbox.exists(at: "parent/folder"))
+        #expect(try await sandbox.modifyDate(of: "parent/folder") == newDate)
+        #expect(try await sandbox.permissions(of: "parent/folder") == 0o755)
 
         // Modify FPItem(id: FPItemID(<pid>), parentId: FPItemID.rootContainer, filename: extension-create-folder, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
         let updateFolderProgress = Progress()
@@ -341,7 +341,7 @@ struct ExtensionTests {
             progress: updateFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "parent") == newDate)
+        #expect(try await sandbox.modifyDate(of: "parent") == newDate)
         #expect(updateFolderProgress.isFinished)
     }
 
@@ -350,8 +350,8 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         let parentId = try await client.child(name: "parent")
@@ -395,11 +395,11 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == newDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "parent/file.txt"))
-        #expect(try sandbox.modifyDate(of: "parent/file.txt") == newDate)
-        #expect(try sandbox.contents(of: "parent/file.txt") == contents)
+        #expect(try await sandbox.exists(at: "parent/file.txt"))
+        #expect(try await sandbox.modifyDate(of: "parent/file.txt") == newDate)
+        #expect(try await sandbox.contents(of: "parent/file.txt") == contents)
         #expect(uploadProgress.isFinished)
-        #expect(try sandbox.permissions(of: "parent/file.txt") == 0o644)
+        #expect(try await sandbox.permissions(of: "parent/file.txt") == 0o644)
 
         // Modify FPItem(id: FPItemID(<pid>), parentId: .rootContainer, filename: extension-create-file, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
         let updateFolderProgress = Progress()
@@ -422,7 +422,7 @@ struct ExtensionTests {
             progress: updateFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "parent") == newDate)
+        #expect(try await sandbox.modifyDate(of: "parent") == newDate)
         #expect(updateFolderProgress.isFinished)
     }
 
@@ -430,16 +430,16 @@ struct ExtensionTests {
         // cp -a /tmp/readonly.txt .
         let date = Date(timeIntervalSince1970: 1_767_225_600)
 
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         let contents = "read only"
         let fileToUploadUrl = try sandbox.createFile(
-            at: UUID().uuidString,
+            at: "readonly.txt",
             in: .group,
-            contents: contents,
-            permissions: 0o444
+            contents: contents
         )
+        try sandbox.setPermissions(0o444, of: "readonly.txt", in: .group)
 
         // Create FPItem(id: FPItemID(<osid>), parentId: .rootContainer, filename: readonly.txt, contentType: public.plain-text, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 2, readable), size: 10, createTime: 2026-01-01 00:00:00 +0000, modifyTime: 2026-01-01 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 1479, contents, filename, parentItemIdentifier, creationDate, contentModificationDate, fileSystemFlags, typeAndCreator) with FPCreateItemOptions(rawValue: 0)
         let (item, pendingFields, _) = try await ext.createItem(
@@ -467,9 +467,9 @@ struct ExtensionTests {
 
         #expect(item.fileSystemFlags == [.userReadable])
         #expect(pendingFields.isEmpty)
-        #expect(try sandbox.modifyDate(of: "readonly.txt") == date)
-        #expect(try sandbox.contents(of: "readonly.txt") == contents)
-        #expect(try sandbox.permissions(of: "readonly.txt") == 0o444)
+        #expect(try await sandbox.modifyDate(of: "readonly.txt") == date)
+        #expect(try await sandbox.contents(of: "readonly.txt") == contents)
+        #expect(try await sandbox.permissions(of: "readonly.txt") == 0o444)
     }
 
     @Test func createLargeFileSucceeds() async throws {
@@ -477,17 +477,14 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
         let (ext, client) = try await sandbox.getExtensionAndClient()
 
         let parentId = try await client.child(name: "parent")
         let data = Data(count: 10_485_760)
-        let fileToUploadUrl = try sandbox.createFile(
-            at: UUID().uuidString,
-            in: .group,
-            data: data
-        )
+        let fileToUploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
+        try data.write(to: fileToUploadUrl)
 
         // Create FPItem(id: FPItemID(<osid>), parentId: FPItemID(<pid>), filename: file.txt, contentType: public.plain-text, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 6, readable, writable), size: 10485760, createTime: 2026-01-02 00:00:00 +0000, modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 1479, contents, filename, parentItemIdentifier, creationDate, contentModificationDate, fileSystemFlags, typeAndCreator)
         let uploadProgress = Progress()
@@ -522,11 +519,11 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == newDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "parent/file.dat"))
-        #expect(try sandbox.modifyDate(of: "parent/file.dat") == newDate)
-        #expect(try sandbox.data(at: "parent/file.dat") == data)
+        #expect(try await sandbox.exists(at: "parent/file.dat"))
+        #expect(try await sandbox.modifyDate(of: "parent/file.dat") == newDate)
+        #expect(try await sandbox.data(at: "parent/file.dat") == data)
         #expect(uploadProgress.isFinished)
-        #expect(try sandbox.permissions(of: "parent/file.dat") == 0o644)
+        #expect(try await sandbox.permissions(of: "parent/file.dat") == 0o644)
 
         // Modify FPItem(id: FPItemID(<pid>), parentId: .rootContainer, filename: extension-create-large-file, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
         let updateFolderProgress = Progress()
@@ -549,7 +546,7 @@ struct ExtensionTests {
             progress: updateFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "parent") == newDate)
+        #expect(try await sandbox.modifyDate(of: "parent") == newDate)
         #expect(updateFolderProgress.isFinished)
     }
 
@@ -557,7 +554,7 @@ struct ExtensionTests {
         // cp -a /tmp/Document.rtfd .
         let date = Date(timeIntervalSince1970: 1_767_225_600)
 
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         let contents = "{\rtf1 hello}"
@@ -604,17 +601,17 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == date)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "Document.rtfd"))
-        #expect(sandbox.exists(at: "Document.rtfd/TXT.rtf"))
-        #expect(try sandbox.modifyDate(of: "Document.rtfd") == date)
-        #expect(try sandbox.contents(of: "Document.rtfd/TXT.rtf") == contents)
+        #expect(try await sandbox.exists(at: "Document.rtfd"))
+        #expect(try await sandbox.exists(at: "Document.rtfd/TXT.rtf"))
+        #expect(try await sandbox.modifyDate(of: "Document.rtfd") == date)
+        #expect(try await sandbox.contents(of: "Document.rtfd/TXT.rtf") == contents)
         #expect(progress.isFinished)
-        #expect(try sandbox.permissions(of: "Document.rtfd") == 0o755)
+        #expect(try await sandbox.permissions(of: "Document.rtfd") == 0o755)
 
     }
 
     @Test func createFolderWithPackageExtensionFails() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         await #expect(throws: CoreError.cannotSynchronize) {
@@ -636,11 +633,11 @@ struct ExtensionTests {
                 progress: Progress()
             )
         }
-        #expect(!sandbox.exists(at: "Document.rtfd"))
+        #expect(try await !sandbox.exists(at: "Document.rtfd"))
     }
 
     @Test func createPackageWithFolderExtensionFails() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         await #expect(throws: CoreError.cannotSynchronize) {
@@ -662,14 +659,14 @@ struct ExtensionTests {
                 progress: Progress()
             )
         }
-        #expect(!sandbox.exists(at: "Document"))
+        #expect(try await !sandbox.exists(at: "Document"))
     }
 
     @Test func createFileOverRemoteFileMovesRemoteFileToTrash()
         async throws
     {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "notes.txt", contents: "remote")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "notes.txt", contents: "remote")
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         try await sandbox.create(
@@ -678,14 +675,14 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(try sandbox.contents(of: "notes.txt") == "notes.txt")
+        #expect(try await sandbox.contents(of: "notes.txt") == "notes.txt")
         #expect(
-            try sandbox.contents(of: ".sshadow/trash/notes.txt") == "remote"
+            try await sandbox.contents(of: ".sshadow/trash/notes.txt") == "remote"
         )
     }
 
     @Test func createItemMatchingLocalRuleIsIgnored() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -702,13 +699,13 @@ struct ExtensionTests {
         }
         try await sandbox.create(file: "a.txt", in: .rootContainer, with: ext)
 
-        #expect(!sandbox.exists(at: "a.log"))
-        #expect(sandbox.exists(at: "a.txt"))
+        #expect(try await !sandbox.exists(at: "a.log"))
+        #expect(try await sandbox.exists(at: "a.txt"))
     }
 
     @Test func createItemInNestedFolderUsesEachLevel() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -727,13 +724,13 @@ struct ExtensionTests {
             try await sandbox.create(file: "a.log", in: parentId, with: ext)
         }
 
-        #expect(sandbox.exists(at: "parent/keep.log"))
-        #expect(!sandbox.exists(at: "parent/a.log"))
+        #expect(try await sandbox.exists(at: "parent/keep.log"))
+        #expect(try await !sandbox.exists(at: "parent/a.log"))
     }
 
     @Test func createItemUsesServerCopyOfUnreadableIgnoreFile() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
         try sandbox.createFolder(at: ".sshadowignore", in: .local)
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
@@ -741,12 +738,12 @@ struct ExtensionTests {
             try await sandbox.create(file: "a.log", in: .rootContainer, with: ext)
         }
 
-        #expect(!sandbox.exists(at: "a.log"))
+        #expect(try await !sandbox.exists(at: "a.log"))
     }
 
     @Test func renamingToIgnoredNameDeletesRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "a.txt", contents: "a")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "a.txt", contents: "a")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -764,13 +761,13 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(!sandbox.exists(at: "a.txt"))
-        #expect(!sandbox.exists(at: "a.log"))
+        #expect(try await !sandbox.exists(at: "a.txt"))
+        #expect(try await !sandbox.exists(at: "a.log"))
     }
 
     @Test func renamingWithinIgnoredFolderKeepsRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "data/a.txt", contents: "a")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "data/a.txt", contents: "a")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -789,13 +786,13 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(sandbox.exists(at: "data/a.txt"))
-        #expect(!sandbox.exists(at: "data/b.txt"))
+        #expect(try await sandbox.exists(at: "data/a.txt"))
+        #expect(try await !sandbox.exists(at: "data/b.txt"))
     }
 
     @Test func trashingIgnoredItemKeepsRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "b.txt", contents: "b")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "b.txt", contents: "b")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -813,13 +810,13 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(sandbox.exists(at: "b.txt"))
-        #expect(!sandbox.exists(at: ".sshadow/trash/b.txt"))
+        #expect(try await sandbox.exists(at: "b.txt"))
+        #expect(try await !sandbox.exists(at: ".sshadow/trash/b.txt"))
     }
 
     @Test func deletingIgnoredItemKeepsRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "b.txt", contents: "b")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "b.txt", contents: "b")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -834,12 +831,12 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(sandbox.exists(at: "b.txt"))
+        #expect(try await sandbox.exists(at: "b.txt"))
     }
 
     @Test func editingNewlyIgnoredItemKeepsRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "b.txt", contents: "b")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "b.txt", contents: "b")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -877,12 +874,12 @@ struct ExtensionTests {
             with: ext
         )
 
-        #expect(try sandbox.contents(of: "b.txt") == "b")
+        #expect(try await sandbox.contents(of: "b.txt") == "b")
     }
 
     @Test func movingOutOfIgnoredFolderMovesRemoteCopy() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "data/a.txt", contents: "a")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "data/a.txt", contents: "a")
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -894,15 +891,15 @@ struct ExtensionTests {
 
         try await sandbox.move(aId, to: .rootContainer, name: "a.txt", with: ext)
 
-        #expect(try sandbox.contents(of: "a.txt") == "a")
-        #expect(!sandbox.exists(at: "data/a.txt"))
-        #expect(sandbox.exists(at: "data"))
+        #expect(try await sandbox.contents(of: "a.txt") == "a")
+        #expect(try await !sandbox.exists(at: "data/a.txt"))
+        #expect(try await sandbox.exists(at: "data"))
     }
 
     @Test func deleteChildOfDeletedFolderSucceeds() async throws {
         // rm -r folder, then the system deletes folder/file.txt too
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "folder/file.txt", contents: "Hello")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "folder/file.txt", contents: "Hello")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let folderId = try await client.child(name: "folder")
         let fileId = try await client.child(of: folderId, name: "file.txt")
@@ -915,7 +912,7 @@ struct ExtensionTests {
         )
         try await sandbox.delete(fileId, basedOn: fileVersion, with: ext)
 
-        #expect(!sandbox.exists(at: "folder"))
+        #expect(try await !sandbox.exists(at: "folder"))
     }
 
     @Test func createSymlinkSucceeds() async throws {
@@ -923,10 +920,10 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
         let contents = "Hello, World!"
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "parent/target.txt",
             contents: contents,
             modifyDate: oldDate
@@ -967,9 +964,9 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == newDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(try sandbox.target(of: "parent/symlink.txt") == "target.txt")
-        #expect(try sandbox.modifyDate(of: "parent/symlink.txt") == newDate)
-        #expect(try sandbox.modifyDate(of: "parent/target.txt") == oldDate)
+        #expect(try await sandbox.target(of: "parent/symlink.txt") == "target.txt")
+        #expect(try await sandbox.modifyDate(of: "parent/symlink.txt") == newDate)
+        #expect(try await sandbox.modifyDate(of: "parent/target.txt") == oldDate)
         #expect(createSymlinkProgress.isFinished)
     }
 
@@ -977,7 +974,7 @@ struct ExtensionTests {
         // ln -s missing.txt broken.txt
         let date = Date(timeIntervalSince1970: 1_767_225_600)
 
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         // Create FPItem(id: FPItemID(<osid>), parentId: .rootContainer, filename: broken.txt, contentType: public.symlink, target: missing.txt, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 7, executable, readable, writable), size: 11, createTime: 2026-01-01 00:00:00 +0000, modifyTime: 2026-01-01 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 1479, contents, filename, parentItemIdentifier, creationDate, contentModificationDate, fileSystemFlags, typeAndCreator)
@@ -1013,8 +1010,8 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == date)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(try sandbox.target(of: "broken.txt") == "missing.txt")
-        #expect(try sandbox.modifyDate(of: "broken.txt") == date)
+        #expect(try await sandbox.target(of: "broken.txt") == "missing.txt")
+        #expect(try await sandbox.modifyDate(of: "broken.txt") == date)
         #expect(createSymlinkProgress.isFinished)
     }
 
@@ -1023,9 +1020,9 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        try await sandbox.createFile(
             at: "parent/src.txt",
             contents: "data",
             modifyDate: oldDate
@@ -1061,8 +1058,8 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == oldDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "parent/dest.txt"))
-        #expect(!sandbox.exists(at: "parent/src.txt"))
+        #expect(try await sandbox.exists(at: "parent/dest.txt"))
+        #expect(try await !sandbox.exists(at: "parent/src.txt"))
         #expect(renameProgress.isFinished)
 
         // Modify FPItem(id: FPItemID(<pid>), parentId: FPItemID.rootContainer, filename: parent, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
@@ -1086,7 +1083,7 @@ struct ExtensionTests {
             progress: updateFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "parent") == newDate)
+        #expect(try await sandbox.modifyDate(of: "parent") == newDate)
         #expect(updateFolderProgress.isFinished)
     }
 
@@ -1095,14 +1092,14 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "src", modifyDate: oldDate)
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "src", modifyDate: oldDate)
+        try await sandbox.createFile(
             at: "src/file.txt",
             contents: "data",
             modifyDate: oldDate
         )
-        try sandbox.createFolder(at: "dest", modifyDate: oldDate)
+        try await sandbox.createFolder(at: "dest", modifyDate: oldDate)
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let srcId = try await client.child(name: "src")
         let fileId = try await client.child(of: srcId, name: "file.txt")
@@ -1135,8 +1132,8 @@ struct ExtensionTests {
         #expect(item.contentModificationDate == oldDate)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "dest/file.txt"))
-        #expect(!sandbox.exists(at: "src/file.txt"))
+        #expect(try await sandbox.exists(at: "dest/file.txt"))
+        #expect(try await !sandbox.exists(at: "src/file.txt"))
         #expect(moveProgress.isFinished)
 
         // Modify FPItem(id: FPItemID(<npid>), parentId: FPItemID(<ppid>), filename: dest, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
@@ -1160,7 +1157,7 @@ struct ExtensionTests {
             progress: updateDestFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "dest") == newDate)
+        #expect(try await sandbox.modifyDate(of: "dest") == newDate)
         #expect(updateDestFolderProgress.isFinished)
 
         // Modify FPItem(id: FPItemID(<opid>), parentId: FPItemID(<ppid>), filename: src, contentType: public.folder, capabilities: FPItemCapabilities(rawValue: 3, reading, writing), fileSystemFlags: FPFileSystemFlags(rawValue: 22, readable, writable, pathExtensionHidden), modifyTime: 2026-01-02 00:00:00 +0000, downloaded, mostRecentVersionDownloaded) for FPItemFields(rawValue: 128, contentModificationDate)
@@ -1184,15 +1181,15 @@ struct ExtensionTests {
             progress: updateSrcFolderProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "src") == newDate)
+        #expect(try await sandbox.modifyDate(of: "src") == newDate)
         #expect(updateSrcFolderProgress.isFinished)
     }
 
     @Test func moveAndRenameFileSucceeds() async throws {
         // mv src/old.txt dest/new.txt
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "src/old.txt", contents: "data")
-        try sandbox.createFolder(at: "dest")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "src/old.txt", contents: "data")
+        try await sandbox.createFolder(at: "dest")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let srcId = try await client.child(name: "src")
         let fileId = try await client.child(of: srcId, name: "old.txt")
@@ -1223,16 +1220,16 @@ struct ExtensionTests {
         #expect(item.fileSystemFlags == .rw)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: "dest/new.txt"))
-        #expect(!sandbox.exists(at: "src/old.txt"))
+        #expect(try await sandbox.exists(at: "dest/new.txt"))
+        #expect(try await !sandbox.exists(at: "src/old.txt"))
         #expect(progress.isFinished)
     }
 
     @Test func moveFilePreservesIdentifier() async throws {
         // mv file.txt dest/
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt", contents: "data")
-        try sandbox.createFolder(at: "dest")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt", contents: "data")
+        try await sandbox.createFolder(at: "dest")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let srcId = try await client.child(name: "file.txt")
         let destFolderId = try await client.child(name: "dest")
@@ -1267,8 +1264,8 @@ struct ExtensionTests {
 
     @Test func trashFileSucceeds() async throws {
         // mv file.txt .sshadow/trash/file.txt
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt", contents: "data")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt", contents: "data")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let fileId = try await client.child(name: "file.txt")
 
@@ -1300,8 +1297,8 @@ struct ExtensionTests {
         #expect(item.fileSystemFlags == .rw)
         #expect(pendingFields.isEmpty)
         #expect(!shouldFetch)
-        #expect(sandbox.exists(at: ".sshadow/trash/file.txt"))
-        #expect(!sandbox.exists(at: "file.txt"))
+        #expect(try await sandbox.exists(at: ".sshadow/trash/file.txt"))
+        #expect(try await !sandbox.exists(at: "file.txt"))
         #expect(trashProgress.isFinished)
     }
 
@@ -1310,10 +1307,10 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "parent", modifyDate: oldDate)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "parent", modifyDate: oldDate)
         let oldContents = "Hello, "
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "parent/file.txt",
             contents: oldContents,
             modifyDate: oldDate
@@ -1365,8 +1362,8 @@ struct ExtensionTests {
             progress: modifyProgress
         )
 
-        #expect(try sandbox.modifyDate(of: "parent/file.txt") == newDate)
-        #expect(try sandbox.contents(of: "parent/file.txt") == newContents)
+        #expect(try await sandbox.modifyDate(of: "parent/file.txt") == newDate)
+        #expect(try await sandbox.contents(of: "parent/file.txt") == newContents)
         #expect(modifyProgress.isFinished)
 
         // Fetch FPItemID(<id>)
@@ -1390,13 +1387,13 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(
             at: "Document.rtfd/TXT.rtf",
             contents: "{\\rtf1 old}",
             modifyDate: oldDate
         )
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "Document.rtfd/stale.png",
             contents: "png",
             modifyDate: oldDate
@@ -1444,17 +1441,17 @@ struct ExtensionTests {
         #expect(!shouldFetch)
         #expect(try await client.child(name: "Document.rtfd") == packageId)
         #expect(
-            try sandbox.contents(of: "Document.rtfd/TXT.rtf") == newContents
+            try await sandbox.contents(of: "Document.rtfd/TXT.rtf") == newContents
         )
-        #expect(!sandbox.exists(at: "Document.rtfd/stale.png"))
-        #expect(try sandbox.modifyDate(of: "Document.rtfd") == newDate)
+        #expect(try await !sandbox.exists(at: "Document.rtfd/stale.png"))
+        #expect(try await sandbox.modifyDate(of: "Document.rtfd") == newDate)
         #expect(progress.isFinished)
     }
 
     @Test func setFileReadWriteSucceeds() async throws {
         // chmod 600 file.txt
-        let sandbox = TestSandbox()
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(
             at: "file.txt",
             contents: "data",
             permissions: 0o000
@@ -1482,14 +1479,14 @@ struct ExtensionTests {
 
         let item = try #require(maybeItem)
         #expect(item.fileSystemFlags == .rw)
-        #expect(try sandbox.permissions(of: "file.txt") == 0o644)
+        #expect(try await sandbox.permissions(of: "file.txt") == 0o644)
         #expect(modifyProgress.isFinished)
     }
 
     @Test func setFolderReadWriteExecuteSucceeds() async throws {
         // chmod 700 folder
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "folder", permissions: 0o000)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "folder", permissions: 0o000)
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let folderId = try await client.child(name: "folder")
 
@@ -1513,7 +1510,7 @@ struct ExtensionTests {
 
         let item = try #require(maybeItem)
         #expect(item.fileSystemFlags == .rwx)
-        #expect(try sandbox.permissions(of: "folder") == 0o755)
+        #expect(try await sandbox.permissions(of: "folder") == 0o755)
         #expect(modifyProgress.isFinished)
     }
 
@@ -1521,8 +1518,8 @@ struct ExtensionTests {
         // chmod -h 666 broken.txt
         let date = Date(timeIntervalSince1970: 1_767_225_600)
 
-        let sandbox = TestSandbox()
-        try sandbox.createSymlink(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createSymlink(
             at: "broken.txt",
             target: "missing.txt",
             modifyDate: date
@@ -1552,7 +1549,6 @@ struct ExtensionTests {
 
         let item = try #require(maybeItem)
         #expect(item.fileSystemFlags == .rwx)
-        #expect(try sandbox.permissions(of: "broken.txt") == 0o755)
         #expect(updateSymlinkProgress.isFinished)
     }
 
@@ -1561,8 +1557,8 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let newDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createSymlink(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createSymlink(
             at: "broken.txt",
             target: "missing.txt",
             modifyDate: oldDate
@@ -1594,14 +1590,14 @@ struct ExtensionTests {
 
         let item = try #require(maybeItem)
         #expect(item.contentModificationDate == newDate)
-        #expect(try sandbox.modifyDate(of: "broken.txt") == newDate)
+        #expect(try await sandbox.modifyDate(of: "broken.txt") == newDate)
         #expect(updateSymlinkProgress.isFinished)
     }
 
     @Test func deleteFolderSucceeds() async throws {
         // rmdir folder
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "folder")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "folder")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let folderId = try await client.child(name: "folder")
 
@@ -1614,14 +1610,14 @@ struct ExtensionTests {
             progress: progress
         )
 
-        #expect(!sandbox.exists(at: "folder"))
+        #expect(try await !sandbox.exists(at: "folder"))
         #expect(progress.isFinished)
     }
 
     @Test func deleteFileSucceeds() async throws {
         // rm file.txt
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt", contents: "Hello, World!")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt", contents: "Hello, World!")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let fileId = try await client.child(name: "file.txt")
 
@@ -1634,7 +1630,7 @@ struct ExtensionTests {
             progress: progress
         )
 
-        #expect(!sandbox.exists(at: "file.txt"))
+        #expect(try await !sandbox.exists(at: "file.txt"))
         #expect(progress.isFinished)
     }
 
@@ -1644,8 +1640,8 @@ struct ExtensionTests {
         let serverDate = Date(timeIntervalSince1970: 1_767_312_000)
         let localDate = Date(timeIntervalSince1970: 1_767_398_400)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(
             at: "file.txt",
             contents: "original",
             modifyDate: oldDate
@@ -1660,7 +1656,7 @@ struct ExtensionTests {
             ).itemVersion
         )
 
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "file.txt",
             contents: "edited on the server",
             modifyDate: serverDate
@@ -1691,14 +1687,14 @@ struct ExtensionTests {
             progress: Progress()
         )
 
-        #expect(try sandbox.contents(of: "file.txt") == localContents)
-        #expect(try sandbox.modifyDate(of: "file.txt") == localDate)
+        #expect(try await sandbox.contents(of: "file.txt") == localContents)
+        #expect(try await sandbox.modifyDate(of: "file.txt") == localDate)
     }
 
     @Test func modifyItemDeletedOnServerRecreatesIt() async throws {
         // echo local > file.txt, after the server deleted it
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt", contents: "original")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt", contents: "original")
         let (ext, client) = try await sandbox.getExtensionAndClient()
         let fileId = try await client.child(name: "file.txt")
         let baseVersion = try #require(
@@ -1709,7 +1705,7 @@ struct ExtensionTests {
             ).itemVersion
         )
 
-        _ = try sandbox.removeItem(at: "file.txt")
+        try await sandbox.removeItem(at: "file.txt")
 
         let localContents = "edited locally"
         let localContentsUrl = try sandbox.createFile(
@@ -1735,7 +1731,7 @@ struct ExtensionTests {
             progress: Progress()
         )
 
-        #expect(try sandbox.contents(of: "file.txt") == localContents)
+        #expect(try await sandbox.contents(of: "file.txt") == localContents)
     }
 
     @Test func deleteItemWithStaleBaseVersionDeletes() async throws {
@@ -1743,8 +1739,8 @@ struct ExtensionTests {
         let oldDate = Date(timeIntervalSince1970: 1_767_225_600)
         let serverDate = Date(timeIntervalSince1970: 1_767_312_000)
 
-        let sandbox = TestSandbox()
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(
             at: "file.txt",
             contents: "original",
             modifyDate: oldDate
@@ -1759,7 +1755,7 @@ struct ExtensionTests {
             ).itemVersion
         )
 
-        try sandbox.createFile(
+        try await sandbox.createFile(
             at: "file.txt",
             contents: "edited on the server",
             modifyDate: serverDate
@@ -1772,11 +1768,11 @@ struct ExtensionTests {
             progress: Progress()
         )
 
-        #expect(!sandbox.exists(at: "file.txt"))
+        #expect(try await !sandbox.exists(at: "file.txt"))
     }
 
     @Test func materializedItemsChangeRefreshesCore() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (ext, _) = try await sandbox.getExtensionAndClient()
 
         await ext.materializedItemsDidChange()

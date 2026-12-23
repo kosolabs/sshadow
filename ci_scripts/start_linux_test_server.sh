@@ -22,7 +22,7 @@ quietly() {
 
 # container 1.8's build --quiet never exits.
 quietly container build --progress plain --dns 1.1.1.1 -t "$NAME" \
-    -f "${0:a:h}/linux_test_server/Dockerfile" "${0:a:h}"
+    "${0:a:h}/linux_test_server"
 
 image=$(container image inspect "$NAME" | jq -r '.[0].configuration.descriptor.digest')
 running=$(container inspect "$NAME" 2>/dev/null | jq -r '.[0] | select(.status.state == "running") | .configuration.image.descriptor.digest')

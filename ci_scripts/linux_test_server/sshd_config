@@ -4,3 +4,6 @@ PasswordAuthentication no
 Subsystem sftp internal-sftp -u 022
 MaxStartups 200
 PerSourcePenalties no
+# PAM builds a welcome message on every login, which runs the server out of
+# memory when all the tests connect at once.
+UsePAM no

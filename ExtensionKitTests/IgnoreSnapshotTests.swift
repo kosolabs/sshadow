@@ -25,8 +25,8 @@ private func text(
 }
 
 struct IgnoreSnapshotTests {
-    @Test func readsEachLevelFromRootToDirectory() throws {
-        let sandbox = TestSandbox()
+    @Test func readsEachLevelFromRootToDirectory() async throws {
+        let sandbox = try await TestSandbox()
         try sandbox.createFile(
             at: ".sshadowignore",
             in: .local,
@@ -56,8 +56,8 @@ struct IgnoreSnapshotTests {
         )
     }
 
-    @Test func readsOnlyTheGivenFilenames() throws {
-        let sandbox = TestSandbox()
+    @Test func readsOnlyTheGivenFilenames() async throws {
+        let sandbox = try await TestSandbox()
         try sandbox.createFile(
             at: ".gitignore",
             in: .local,
@@ -97,8 +97,8 @@ struct IgnoreSnapshotTests {
         )
     }
 
-    @Test func marksUnreadableFilesUnresolved() throws {
-        let sandbox = TestSandbox()
+    @Test func marksUnreadableFilesUnresolved() async throws {
+        let sandbox = try await TestSandbox()
         try sandbox.createFolder(at: ".sshadowignore", in: .local)
 
         let snapshot = IgnoreSnapshot.read(
@@ -123,8 +123,8 @@ struct IgnoreSnapshotTests {
         )
     }
 
-    @Test func directoryOutsideRootReadsNothing() {
-        let sandbox = TestSandbox()
+    @Test func directoryOutsideRootReadsNothing() async throws {
+        let sandbox = try await TestSandbox()
 
         let snapshot = IgnoreSnapshot.read(
             [".sshadowignore"],

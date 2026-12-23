@@ -10,13 +10,6 @@ import XPC
 
 private let logger = Logger(category: "TestData")
 
-enum TestSandboxError: Error {
-    case hostKey(String)
-    case lchmod
-    case lstat
-    case utimensat
-}
-
 struct NoopXPCBroker: XPCBroker {
     func broker(
         exporting service: CoreService,
@@ -72,26 +65,17 @@ package func withConnectRetries<T>(
 }
 
 package class TestSandbox {
+    /// A folder on this Mac. The remote folder is on the test server.
     package enum Location {
         case local
         case group
-        case remote
-    }
-
-    package enum Server {
-        /// This Mac's sshd, serving a folder in the sandbox.
-        case mac
-        /// The container from ci_scripts/linux_test_server, at the host:port
-        /// in SSHADOW_LINUX_TEST_SERVER, or where `just test` starts it.
-        case linux
     }
 
     package let id: UUID
-    package let server: Server
     package let name: String
-    package let host: String
-    package let port: UInt16
-    package let user: String
+    package let host = TestServer.host
+    package let port = TestServer.port
+    package let user = TestServer.user
     package var ignoreFilenames: [String]
     package var poll: PollSettings?
     package var connectTimeout: Duration
@@ -106,43 +90,14 @@ package class TestSandbox {
     private let root: URL
     private let local: URL
     private let group: URL
-    private let remote: URL
 
     private var connection: NSXPCConnection?
     private var _supervisor: SessionSupervisor?
     private var _client: CoreClient?
-    private var _serverFiles: SFTPClient?
 
-    package convenience init() {
-        self.init(server: .mac)
-    }
-
-    /// A sandbox whose remote folder is on the Linux test server.
-    package static func linux() async throws -> TestSandbox {
-        let sandbox = TestSandbox(server: .linux)
-        try await sandbox.serverFiles
-            .createDirectoryRecursively(at: sandbox.remotePath)
-        return sandbox
-    }
-
-    private init(server: Server) {
+    package init() async throws {
         self.id = UUID()
-        self.server = server
         self.name = "test"
-        switch server {
-        case .mac:
-            self.host = "localhost"
-            self.port = 2248
-            self.user = NSUserName()
-        case .linux:
-            let address =
-                ProcessInfo.processInfo.environment["SSHADOW_LINUX_TEST_SERVER"]
-                ?? "127.0.0.1:2249"
-            let colon = address.lastIndex(of: ":")!
-            self.host = String(address[..<colon])
-            self.port = UInt16(address[address.index(after: colon)...])!
-            self.user = "test"
-        }
         self.ignoreFilenames = [".sshadowignore"]
         self.poll = nil
         self.connectTimeout = .seconds(60)
@@ -151,20 +106,15 @@ package class TestSandbox {
 
         self.root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString)
-        let agents =
-            switch server {
-            case .mac: root.appending(path: "agents").path()
-            case .linux: "/sandboxes/\(id)/agents"
-            }
         self.agentInstall = AgentInstall(
-            bundle: Bundle(for: BundleMarker.self),
-            serverDirectory: agents
+            bundle: Bundle(for: TestSandbox.self),
+            serverDirectory: "/sandboxes/\(id)/agents"
         )
         self.local = mkdir("local", in: root)
         self.group = mkdir("group", in: root)
-        self.remote = mkdir("remote", in: root)
-
         self.domain = NSFileProviderDomain(id: id, displayName: "Test")
+
+        try await serverFiles.createDirectoryRecursively(at: remotePath)
     }
 
     deinit {
@@ -182,11 +132,11 @@ package class TestSandbox {
                 user: user,
                 path: remotePath,
                 authMethod: .privateKey(
-                    contents: privateKeyContents,
+                    contents: TestServer.privateKey,
                     passphrase: nil
                 ),
                 ignoreFilenames: ignoreFilenames,
-                hostKey: serverHostKey,
+                hostKey: TestServer.hostKey,
                 usesAgent: usesAgent,
                 poll: poll,
                 connectTimeout: connectTimeout,
@@ -196,92 +146,17 @@ package class TestSandbox {
     }
 
     private var remotePath: String {
-        switch server {
-        case .mac: remote.path()
-        case .linux: "/sandboxes/\(id)/remote"
-        }
+        "/sandboxes/\(id)/remote"
     }
 
     /// Where `path` in the remote folder is on the server.
-    package func serverPath(_ path: String) -> String {
-        "\(remotePath)/\(path)"
+    package func serverPath(_ path: String = "") -> String {
+        path.isEmpty ? remotePath : "\(remotePath)/\(path)"
     }
 
-    package var serverHostKey: SSHHostKey {
-        get throws {
-            let path =
-                switch server {
-                case .mac: "/tmp/ssh-test-server-\(user)/host_key_ed25519.pub"
-                case .linux:
-                    try #require(
-                        Bundle(for: BundleMarker.self).path(
-                            forResource: "linux_test_server_host_key.pub",
-                            ofType: nil
-                        )
-                    )
-                }
-            let contents = try String(contentsOfFile: path, encoding: .utf8)
-            guard
-                let key = SSHHostKey(
-                    contents.trimmingCharacters(in: .whitespacesAndNewlines)
-                )
-            else {
-                throw TestSandboxError.hostKey(path)
-            }
-            return key
-        }
-    }
-
-    package var privateKeyContents: String {
-        get throws {
-            try String(contentsOf: privateKeyUrl, encoding: .utf8)
-        }
-    }
-
-    package var privateKeyUrl: URL {
-        get throws {
-            try #require(
-                Bundle(for: BundleMarker.self).url(
-                    forResource: "id_ed25519",
-                    withExtension: nil
-                ),
-                "Failed to locate id_ed25519 in bundle"
-            )
-        }
-    }
-
-    /// The sandbox's own SFTP connection to the server, for setting up and
-    /// checking the server's files.
+    /// For setting up and checking the server's files.
     package var serverFiles: SFTPClient {
-        get async throws {
-            if let _serverFiles {
-                return _serverFiles
-            }
-
-            let auth = try SSHAuthMethod.privateKey(
-                contents: privateKeyContents,
-                passphrase: nil
-            )
-            let hostKey = try serverHostKey
-            let sftp = try await withConnectRetries {
-                () async throws(ConnectionError) -> SFTPClient in
-                do {
-                    return try await SSHClient.connect(
-                        host: host,
-                        port: port,
-                        user: user,
-                        auth: auth,
-                        hostKey: .expecting(hostKey),
-                        timeout: connectTimeout
-                    ).sftp()
-                } catch {
-                    throw ConnectionError(from: error)
-                }
-            }
-
-            self._serverFiles = sftp
-            return sftp
-        }
+        get async throws { try await TestServer.files.value }
     }
 
     package func sessionProvider() async throws -> Session.Provider {
@@ -389,223 +264,247 @@ package class TestSandbox {
         return (client, connection)
     }
 
-    package func path(
-        for path: String = "",
-        in location: Location = .remote
-    ) -> String {
-        url(for: path, in: location).path()
-    }
+}
 
-    package func url(
-        for path: String = "",
-        in location: Location = .remote
-    ) -> URL {
+extension TestSandbox {
+    package func url(for path: String = "", in location: Location) -> URL {
         let base =
             switch location {
             case .local: local
-            case .remote: remote
             case .group: group
             }
         return path.isEmpty ? base : base.appending(path: path)
     }
 
-    package func exists(at path: String) -> Bool {
-        FileManager.default.fileExists(at: url(for: path))
-    }
-
-    package func size(of path: String) throws -> UInt64 {
-        try FileManager.default.size(of: url(for: path))
-    }
-
-    private func status(of path: String) throws -> stat {
-        var status = stat()
-        guard lstat(url(for: path).path(), &status) == 0 else {
-            throw TestSandboxError.lstat
-        }
-        return status
-    }
-
-    package func permissions(of path: String) throws -> mode_t {
-        try status(of: path).st_mode & 0o7777
-    }
-
-    package func modifyDate(of path: String) throws -> Date {
-        try Date(for: status(of: path).st_mtimespec)
-    }
-
-    package func accessDate(of path: String) throws -> Date {
-        try Date(for: status(of: path).st_atimespec)
-    }
-
-    package func target(of path: String) throws -> String {
-        try FileManager.default
-            .destinationOfSymbolicLink(at: url(for: path))
-    }
-
-    package func contents(of path: String) throws -> String {
-        try String(contentsOf: url(for: path), encoding: .utf8)
-    }
-
-    package func data(at path: String) throws -> Data {
-        try Data(contentsOf: url(for: path))
-    }
-
-    package func move(
-        from src: String,
-        to dest: String,
-        in location: Location = .remote
+    package func setPermissions(
+        _ permissions: mode_t,
+        of path: String,
+        in location: Location
     ) throws {
-        let srcUrl = url(for: src, in: location)
-        let destUrl = url(for: dest, in: location)
-        try FileManager.default.moveItem(at: srcUrl, to: destUrl)
-    }
-
-    @discardableResult
-    package func removeItem(at path: String) throws -> URL {
-        let url = url(for: path)
-        if FileManager.default.fileExists(atPath: url.path()) {
-            try FileManager.default.removeItem(at: url)
-        }
-        return url
-    }
-
-    package func touch(
-        _ path: String,
-        in location: Location = .remote,
-        permissions: mode_t? = nil,
-        modifyDate: Date? = nil
-    ) throws {
-        try touch(
-            url(for: path, in: location),
-            permissions: permissions,
-            modifyDate: modifyDate
+        try FileManager.default.setAttributes(
+            [.posixPermissions: permissions],
+            ofItemAtPath: url(for: path, in: location).path()
         )
-    }
-
-    private func touch(
-        _ url: URL,
-        permissions: mode_t? = nil,
-        modifyDate: Date? = nil
-    ) throws {
-        let path = url.path()
-
-        if let permissions, lchmod(path, permissions) != 0 {
-            throw TestSandboxError.lchmod
-        }
-
-        if let modifyDate {
-            var times = [
-                timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)),
-                timespec(for: modifyDate),
-            ]
-            if utimensat(AT_FDCWD, path, &times, AT_SYMLINK_NOFOLLOW) != 0 {
-                throw TestSandboxError.utimensat
-            }
-        }
-    }
-
-    private func withAncestors(
-        for url: URL,
-        modifyDate: Date? = nil,
-        perform operation: () throws -> Void
-    ) throws {
-        let parent = url.deletingLastPathComponent()
-        var ancestors: [URL] = []
-        var curr = parent
-        while !FileManager.default.fileExists(atPath: curr.path()) {
-            ancestors.append(curr)
-            curr = curr.deletingLastPathComponent()
-        }
-        try FileManager.default.createDirectory(
-            at: parent,
-            withIntermediateDirectories: true
-        )
-
-        try operation()
-
-        for ancestor in ancestors.reversed() {
-            try touch(ancestor, modifyDate: modifyDate)
-        }
     }
 
     @discardableResult
     package func createFolder(
         at path: String,
-        in location: Location = .remote,
-        permissions: mode_t? = nil,
-        modifyDate: Date? = nil
+        in location: Location
     ) throws -> URL {
         let folder = url(for: path, in: location)
-        try withAncestors(for: folder, modifyDate: modifyDate) {
-            try FileManager.default.createDirectory(
-                at: folder,
-                withIntermediateDirectories: false
-            )
-            try touch(folder, permissions: permissions, modifyDate: modifyDate)
-        }
+        try FileManager.default.createDirectory(
+            at: folder,
+            withIntermediateDirectories: true
+        )
         return folder
     }
 
     @discardableResult
     package func createSymlink(
         at path: String,
-        in location: Location = .remote,
-        target: String,
-        modifyDate: Date? = nil
+        in location: Location,
+        target: String
     ) throws -> URL {
         let link = url(for: path, in: location)
-        try withAncestors(for: link, modifyDate: modifyDate) {
-            try? FileManager.default.removeItem(at: link)
-            try FileManager.default.createSymbolicLink(
-                atPath: link.path(),
-                withDestinationPath: target
-            )
-            try touch(link, modifyDate: modifyDate)
-        }
+        try createParent(of: link)
+        try FileManager.default.createSymbolicLink(
+            atPath: link.path(),
+            withDestinationPath: target
+        )
         return link
     }
 
     @discardableResult
     package func createFile(
         at path: String,
-        in location: Location = .remote,
+        in location: Location,
+        contents: String = "",
+        modifyDate: Date? = nil
+    ) throws -> URL {
+        let file = url(for: path, in: location)
+        try createParent(of: file)
+        try Data(contents.utf8).write(to: file)
+        if let modifyDate {
+            try FileManager.default.setAttributes(
+                [.modificationDate: modifyDate],
+                ofItemAtPath: file.path()
+            )
+        }
+        return file
+    }
+
+    private func createParent(of url: URL) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+    }
+}
+
+/// The files in the remote folder.
+extension TestSandbox {
+    package func exists(at path: String) async throws -> Bool {
+        try await serverFiles.attributesIfExists(at: serverPath(path)) != nil
+    }
+
+    package func permissions(of path: String) async throws -> mode_t {
+        try await #require(attributes(of: path).permissions) & 0o7777
+    }
+
+    package func modifyDate(of path: String) async throws -> Date {
+        try await #require(attributes(of: path).modifyTime)
+    }
+
+    package func accessDate(of path: String) async throws -> Date {
+        try await #require(attributes(of: path).accessTime)
+    }
+
+    private func attributes(of path: String) async throws -> SFTPAttributes {
+        try await serverFiles.attributes(
+            at: serverPath(path),
+            followSymlinks: false
+        )
+    }
+
+    package func target(of path: String) async throws -> String {
+        try await serverFiles.symlinkTarget(at: serverPath(path))
+    }
+
+    package func contents(of path: String) async throws -> String {
+        try await String(decoding: data(at: path), as: UTF8.self)
+    }
+
+    package func data(at path: String) async throws -> Data {
+        try await serverFiles.withFile(
+            at: serverPath(path),
+            access: .readOnly
+        ) { try await $0.read() }
+    }
+
+    package func names(in path: String) async throws -> [String] {
+        try await serverFiles.withDirectory(at: serverPath(path)) { entries in
+            var names: [String] = []
+            for try await entry in entries { names.append(entry.name) }
+            return names
+        }
+    }
+
+    package func move(from src: String, to dest: String) async throws {
+        try await serverFiles.move(from: serverPath(src), to: serverPath(dest))
+    }
+
+    package func removeItem(at path: String) async throws {
+        let files = try await serverFiles
+        let path = serverPath(path)
+        guard let existing = try await files.attributesIfExists(at: path)
+        else { return }
+        if existing.type == .directory {
+            try await files.removeDirectoryRecursively(at: path)
+        } else {
+            try await files.removeFile(at: path)
+        }
+    }
+
+    package func touch(
+        _ path: String,
+        permissions: mode_t? = nil,
+        modifyDate: Date? = nil
+    ) async throws {
+        guard permissions != nil || modifyDate != nil else { return }
+        try await serverFiles.setAttributes(
+            at: serverPath(path),
+            followSymlinks: false,
+            permissions: permissions,
+            accessTime: modifyDate,
+            modifyTime: modifyDate
+        )
+    }
+
+    package func createFolder(
+        at path: String,
+        permissions: mode_t? = nil,
+        modifyDate: Date? = nil
+    ) async throws {
+        try await withAncestors(of: path, modifyDate: modifyDate) {
+            try await serverFiles.createDirectory(at: serverPath(path))
+            try await touch(
+                path,
+                permissions: permissions,
+                modifyDate: modifyDate
+            )
+        }
+    }
+
+    package func createSymlink(
+        at path: String,
+        target: String,
+        modifyDate: Date? = nil
+    ) async throws {
+        try await withAncestors(of: path, modifyDate: modifyDate) {
+            try await removeItem(at: path)
+            try await serverFiles.createSymlink(
+                to: target,
+                at: serverPath(path)
+            )
+            try await touch(path, modifyDate: modifyDate)
+        }
+    }
+
+    package func createFile(
+        at path: String,
         contents: String = "",
         permissions: mode_t? = nil,
         modifyDate: Date? = nil
-    ) throws -> URL {
-        guard let data = contents.data(using: .utf8) else {
-            throw NSError(
-                domain: "TestData",
-                code: 1,
-                userInfo: [
-                    NSLocalizedDescriptionKey: "Failed to encode content"
-                ]
-            )
-        }
-
-        return try createFile(
+    ) async throws {
+        try await createFile(
             at: path,
-            in: location,
-            data: data,
+            data: Data(contents.utf8),
             permissions: permissions,
             modifyDate: modifyDate
         )
     }
 
-    @discardableResult
     package func createFile(
         at path: String,
-        in location: Location = .remote,
         data: Data,
         permissions: mode_t? = nil,
         modifyDate: Date? = nil
-    ) throws -> URL {
-        let file = url(for: path, in: location)
-        try withAncestors(for: file, modifyDate: modifyDate) {
-            FileManager.default.createFile(atPath: file.path(), contents: data)
-            try touch(file, permissions: permissions, modifyDate: modifyDate)
+    ) async throws {
+        try await withAncestors(of: path, modifyDate: modifyDate) {
+            try await serverFiles.withFile(
+                at: serverPath(path),
+                access: .writeOnly,
+                options: [.create, .truncate]
+            ) { try await $0.write(contentsOf: data, at: 0) }
+            try await touch(
+                path,
+                permissions: permissions,
+                modifyDate: modifyDate
+            )
         }
-        return file
+    }
+
+    /// Creates the folders `path` needs, and dates them once `operation`, which
+    /// changes their dates, is done.
+    private func withAncestors(
+        of path: String,
+        modifyDate: Date?,
+        perform operation: () async throws -> Void
+    ) async throws {
+        var missing: [String] = []
+        var parent = (path as NSString).deletingLastPathComponent
+        while !parent.isEmpty, try await !exists(at: parent) {
+            missing.append(parent)
+            parent = (parent as NSString).deletingLastPathComponent
+        }
+        for folder in missing.reversed() {
+            try await serverFiles.createDirectory(at: serverPath(folder))
+        }
+        try await operation()
+        for folder in missing {
+            try await touch(folder, modifyDate: modifyDate)
+        }
     }
 }
 
@@ -617,21 +516,3 @@ private func mkdir(_ name: String, in root: URL) -> URL {
     )
     return url
 }
-
-extension Date {
-    init(for ts: timespec) {
-        let seconds = Double(ts.tv_sec)
-        let nanos = Double(ts.tv_nsec) / 1_000_000_000
-        self = Date(timeIntervalSince1970: seconds + nanos)
-    }
-}
-
-extension timespec {
-    init(for date: Date) {
-        let seconds = date.timeIntervalSince1970.rounded(.down)
-        let nanos = (date.timeIntervalSince1970 - seconds) * 1_000_000_000
-        self = timespec(tv_sec: Int(seconds), tv_nsec: Int(nanos))
-    }
-}
-
-private class BundleMarker {}

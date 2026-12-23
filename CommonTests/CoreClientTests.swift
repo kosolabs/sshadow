@@ -7,8 +7,8 @@ import Testing
 
 struct CoreClientTests {
     @Test func nameAndChildAndParentSucceed() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(
             at: "folder/file.txt",
             contents: "Hello, World!"
         )
@@ -23,9 +23,9 @@ struct CoreClientTests {
     }
 
     @Test func itemForFileSucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let contents = "Hello, World!"
-        try sandbox.createFile(at: "file.txt", contents: contents)
+        try await sandbox.createFile(at: "file.txt", contents: contents)
         let client = try await sandbox.client
         let itemId = try await client.child(name: "file.txt")
         let item = try await client.item(for: itemId)
@@ -36,8 +36,8 @@ struct CoreClientTests {
     }
 
     @Test func itemForFolderSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "folder")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "folder")
         let client = try await sandbox.client
         let itemId = try await client.child(name: "folder")
         let item = try await client.item(for: itemId)
@@ -47,9 +47,9 @@ struct CoreClientTests {
     }
 
     @Test func itemForSymlinkSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "target.txt", contents: "Hello, World!")
-        try sandbox.createSymlink(at: "symlink.txt", target: "target.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "target.txt", contents: "Hello, World!")
+        try await sandbox.createSymlink(at: "symlink.txt", target: "target.txt")
         let client = try await sandbox.client
         let itemId = try await client.child(name: "symlink.txt")
         let item = try await client.item(for: itemId)
@@ -59,10 +59,10 @@ struct CoreClientTests {
     }
 
     @Test func listSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt")
-        try sandbox.createFolder(at: "folder")
-        try sandbox.createSymlink(at: "symlink.txt", target: "file.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt")
+        try await sandbox.createFolder(at: "folder")
+        try await sandbox.createSymlink(at: "symlink.txt", target: "file.txt")
         let client = try await sandbox.client
         let entries = try await client.list(for: .rootContainer)
 
@@ -77,8 +77,8 @@ struct CoreClientTests {
     }
 
     @Test func listEmptyDirectorySucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "empty-dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "empty-dir")
         let client = try await sandbox.client
         let dirId = try await client.child(name: "empty-dir")
         let entries = try await client.list(for: dirId)
@@ -87,8 +87,8 @@ struct CoreClientTests {
     }
 
     @Test func setAttributesSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "set-attrs.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "set-attrs.txt")
         let client = try await sandbox.client
         let itemId = try await client.child(name: "set-attrs.txt")
         try await client.setAttributes(for: itemId, flags: .rw, snapshot: nil)
@@ -98,8 +98,8 @@ struct CoreClientTests {
     }
 
     @Test func createSymlinkSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "target.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "target.txt")
         let client = try await sandbox.client
         let item = try await client.createSymlink(
             parentId: .rootContainer,
@@ -113,7 +113,7 @@ struct CoreClientTests {
     }
 
     @Test func createDirectorySucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let client = try await sandbox.client
         let item = try await client.createDirectory(
             parentId: .rootContainer,
@@ -127,9 +127,9 @@ struct CoreClientTests {
     }
 
     @Test func moveSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "src/old.txt")
-        try sandbox.createFolder(at: "dest")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "src/old.txt")
+        try await sandbox.createFolder(at: "dest")
         let client = try await sandbox.client
         let srcId = try await client.child(name: "src")
         let itemId = try await client.child(of: srcId, name: "old.txt")
@@ -149,8 +149,8 @@ struct CoreClientTests {
     }
 
     @Test func removeFileSucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt")
         let client = try await sandbox.client
         let itemId = try await client.child(name: "file.txt")
         try await client.removeFile(
@@ -159,12 +159,12 @@ struct CoreClientTests {
             snapshot: nil
         )
 
-        #expect(!sandbox.exists(at: "file.txt"))
+        #expect(try await !sandbox.exists(at: "file.txt"))
     }
 
     @Test func removeDirectorySucceeds() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "folder")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "folder")
         let client = try await sandbox.client
         let itemId = try await client.child(name: "folder")
         try await client.removeDirectory(
@@ -173,11 +173,11 @@ struct CoreClientTests {
             snapshot: nil
         )
 
-        #expect(!sandbox.exists(at: "folder"))
+        #expect(try await !sandbox.exists(at: "folder"))
     }
 
     @Test func limitsSucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let client = try await sandbox.client
         let limits = try await client.limits()
 
@@ -186,7 +186,7 @@ struct CoreClientTests {
     }
 
     @Test func uploadSucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let client = try await sandbox.client
         let contents = "uploaded content"
         let localFile = sandbox.url(for: UUID().uuidString, in: .group)
@@ -206,9 +206,9 @@ struct CoreClientTests {
     }
 
     @Test func downloadSucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let contents = "download me"
-        try sandbox.createFile(at: "download.txt", contents: contents)
+        try await sandbox.createFile(at: "download.txt", contents: contents)
         let client = try await sandbox.client
         let itemId = try await client.child(name: "download.txt")
         let (url, item) = try await client.download(
@@ -223,8 +223,8 @@ struct CoreClientTests {
     }
 
     @Test func requestsFailUntilCoreIsReady() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt")
         let (client, connection) = try await sandbox.attachClient()
 
         await #expect(throws: CoreError.serviceUnreachable) {
@@ -234,8 +234,8 @@ struct CoreClientTests {
     }
 
     @Test func requestsWaitingForCoreSucceedOnceReady() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file.txt")
         let (client, connection) = try await sandbox.attachClient()
 
         async let entries = client.list(for: .rootContainer)

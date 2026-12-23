@@ -54,12 +54,6 @@ jobs:
     - name: Check MARKETING_VERSION wiring
       run: ./ci_scripts/check_config.sh
 
-    - name: Allow the runner account to log in over SSH
-      run: sudo dseditgroup -o edit -a "$USER" -t user com.apple.access_ssh
-
-    - name: Start SSH test server
-      run: ./ci_scripts/start_test_server.sh
-
     - name: Connect to the Linux test server
       id: linux
       uses: ./.github/actions/connect-linux-test-server
@@ -74,11 +68,3 @@ jobs:
       env:
         TEST_RUNNER_SSHADOW_LINUX_TEST_SERVER: ${{ steps.linux.outputs.address }}
       run: xcodebuild test -scheme SSHadow -testPlan UnitTests -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_ENTITLEMENTS="" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
-
-    - name: Dump sshd log
-      if: failure()
-      run: cat "/tmp/ssh-test-server-$USER/sshd.log" || true
-
-    - name: Stop SSH test server
-      if: always()
-      run: ./ci_scripts/stop_test_server.sh

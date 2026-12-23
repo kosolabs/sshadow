@@ -77,10 +77,10 @@ extension Enumerator {
 struct EnumeratorTests {
     @Test func enumerateFolderReturnsChildren() async throws {
         // ls enumerator-list
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "enumerator-list/a.txt")
-        try sandbox.createFile(at: "enumerator-list/b.txt")
-        try sandbox.createFolder(at: "enumerator-list/sub")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "enumerator-list/a.txt")
+        try await sandbox.createFile(at: "enumerator-list/b.txt")
+        try await sandbox.createFolder(at: "enumerator-list/sub")
         let enumerator = try await sandbox.getEnumerator(for: "enumerator-list")
 
         // Enumerate <id>
@@ -93,8 +93,8 @@ struct EnumeratorTests {
 
     @Test func enumerateEmptyFolderReturnsNothing() async throws {
         // ls enumerator-empty
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "enumerator-empty")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "enumerator-empty")
         let enumerator = try await sandbox.getEnumerator(
             for: "enumerator-empty"
         )
@@ -107,7 +107,7 @@ struct EnumeratorTests {
     }
 
     @Test func enumerateWorkingSetReturnsNothing() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let enumerator = try await sandbox.getEnumerator(for: .workingSet)
 
         // Enumerate .workingSet
@@ -119,7 +119,7 @@ struct EnumeratorTests {
 
     @Test func enumerateTrashContainerWhenAbsentReturnsNothing() async throws {
         // ls .Trash
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let enumerator = try await sandbox.getEnumerator(for: .trashContainer)
 
         // Enumerate .trashContainer
@@ -131,8 +131,8 @@ struct EnumeratorTests {
 
     @Test func enumerateTrashContainerReturnsChildren() async throws {
         // ls .Trash
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: ".sshadow/trash/trashed.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: ".sshadow/trash/trashed.txt")
         let enumerator = try await sandbox.getEnumerator(for: .trashContainer)
 
         // Enumerate .trashContainer
@@ -145,8 +145,8 @@ struct EnumeratorTests {
 
     @Test func sshadowContainerIsHiddenFromRootEnumeration() async throws {
         // ls
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: ".sshadow/trash/trashed.txt")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: ".sshadow/trash/trashed.txt")
         let enumerator = try await sandbox.getEnumerator(for: .rootContainer)
 
         // Enumerate .rootContainer
@@ -156,7 +156,7 @@ struct EnumeratorTests {
     }
 
     @Test func currentSyncAnchorReflectsCoreState() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let enumerator = try await Enumerator(
             client: sandbox.client,
             itemIdentifier: .rootContainer
@@ -166,7 +166,7 @@ struct EnumeratorTests {
         #expect(initial.value == 0)
 
         // touch new.txt
-        try sandbox.createFolder(at: "new.txt")
+        try await sandbox.createFolder(at: "new.txt")
         try await sandbox.pollAll()
 
         let advanced = try #require(await enumerator.currentSyncAnchor())
@@ -174,9 +174,9 @@ struct EnumeratorTests {
     }
 
     @Test func emptyAnchorEnumeratesChangesFromStart() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let enumerator = try await sandbox.getEnumerator(for: .workingSet)
-        try sandbox.createFolder(at: "new")
+        try await sandbox.createFolder(at: "new")
         try await sandbox.pollAll()
 
         let updated = try await enumerator.enumerateChanges(
@@ -189,13 +189,13 @@ struct EnumeratorTests {
     @Test func folderStaysWatchedUntilLastEnumeratorInvalidates()
         async throws
     {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "watched")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "watched")
         let first = try await sandbox.getEnumerator(for: "watched")
         let second = try await sandbox.getEnumerator(for: "watched")
         first.invalidate()
 
-        try sandbox.createFile(at: "watched/new.txt")
+        try await sandbox.createFile(at: "watched/new.txt")
         let updated = try await sandbox.reconcileWatchedUntilUpdated()
 
         #expect(updated == ["new.txt"])
@@ -203,15 +203,15 @@ struct EnumeratorTests {
     }
 
     @Test func readyResendsWatchedFolders() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFolder(at: "watched")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "watched")
         let enumerator = try await sandbox.getEnumerator(for: "watched")
-        try sandbox.createFile(at: "watched/first.txt")
+        try await sandbox.createFile(at: "watched/first.txt")
         _ = try await sandbox.reconcileWatchedUntilUpdated()
         try await sandbox.supervisor.withSession { await $0.setWatched([]) }
 
         try await sandbox.ready()
-        try sandbox.createFile(at: "watched/second.txt")
+        try await sandbox.createFile(at: "watched/second.txt")
         let updated = try await sandbox.reconcileWatchedUntilUpdated()
 
         #expect(updated == ["second.txt"])
