@@ -4,17 +4,27 @@ on:
   pull_request:
     branches: [ main ]
 
+# A newer push replaces this run, which frees its runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     name: Lint
-    runs-on: xcode-27
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
 
+    # Use the Swift version that comes with the Xcode we develop with, so this
+    # agrees with `just lint`.
     - name: Check Swift formatting
-      run: git ls-files -z '*.swift' | xargs -0 xcrun swift-format lint --strict --parallel
+      run: |
+        git ls-files -z '*.swift' |
+          docker run --rm --interactive --volume "$PWD:/repo:ro" --workdir /repo swift:6.4.4 \
+            xargs -0 swift-format lint --strict --parallel
 
   linux-test-server:
     name: Linux test server

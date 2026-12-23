@@ -42,6 +42,8 @@ jobs:
         until [ "$(gh api "$JOBS" --jq '.jobs[] | select(.name == env.UNTIL) | .status')" = completed ]; do
           sleep 15
         done
+        # "Re-run failed jobs" only starts the server again if it failed too.
+        [ "$(gh api "$JOBS" --jq '.jobs[] | select(.name == env.UNTIL) | .conclusion')" = success ]
 
     - name: Dump sshd log
       if: always()
