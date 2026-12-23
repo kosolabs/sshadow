@@ -41,9 +41,12 @@ lint:
 e2e *ARGS: build start-linux-test-server
     uv run --directory e2e pytest -v "$@"
 
-# Walk through a manual test of the whole app.
-manual: build start-test-server
-    uv run --directory e2e python manual.py
+# Walk through a manual test of the whole app, against the Linux test server or
+# `just manual user@host --key ~/.ssh/key`.
+[positional-arguments]
+manual *ARGS: build
+    [ $# -gt 0 ] || ./ci_scripts/start_linux_test_server.sh
+    uv run --directory e2e python manual.py "$@"
 
 log: (_log-stream 'subsystem beginswith "com.kosolabs.SSHadow"')
 
