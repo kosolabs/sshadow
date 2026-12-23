@@ -10,7 +10,7 @@ import os
 
 struct AgentTests {
     @Test func startInstallsTheAgentAndReadsItsHello() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
 
         _ = try await start(sandbox, ssh: ssh)
@@ -20,7 +20,7 @@ struct AgentTests {
     }
 
     @Test func startRunsAnAgentAlreadyInstalled() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
         _ = try await start(sandbox, ssh: ssh)
         let agent = try #require(try await installed(in: sandbox).first)
@@ -34,7 +34,7 @@ struct AgentTests {
     }
 
     @Test func startRemovesOnlyAgentsUnusedForAMonth() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
         _ = try await start(sandbox, ssh: ssh)
         let agent = try #require(try await installed(in: sandbox).first)
@@ -58,7 +58,7 @@ struct AgentTests {
     }
 
     @Test func startFailsWhenTheAgentDoesNotSayHello() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
         _ = try await start(sandbox, ssh: ssh)
         let agent = try #require(try await installed(in: sandbox).first)
@@ -71,7 +71,7 @@ struct AgentTests {
     }
 
     @Test func startFailsOnAPlatformWithoutABundledAgent() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
         let install = AgentInstall(
             bundled: sandbox.url(for: "no-agents", in: .group),
@@ -91,7 +91,7 @@ struct AgentTests {
     }
 
     @Test func startedSessionReportsTheAgentWhenTheConnectionUsesIt() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
 
         let session = try await startSession(in: sandbox)
 
@@ -101,39 +101,39 @@ struct AgentTests {
 
 struct AgentUploadTests {
     @Test func editReplacesTheServerFile() async throws {
-        let sandbox = try await TestSandbox.linux()
-        try await write("first", to: "notes.txt", in: sandbox)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "notes.txt", contents: "first")
         let session = try await startSession(in: sandbox)
 
         try await edit("notes.txt", to: "mac", in: session, of: sandbox)
 
-        #expect(try await read("notes.txt", in: sandbox) == "mac")
-        #expect(try await names(in: ".sshadow/uploads", of: sandbox) == [])
-        #expect(try await names(in: ".sshadow", of: sandbox) == ["uploads"])
+        #expect(try await sandbox.contents(of: "notes.txt") == "mac")
+        #expect(try await sandbox.names(in: ".sshadow/uploads") == [])
+        #expect(try await sandbox.names(in: ".sshadow") == ["uploads"])
         #expect(try await session.reconcileAll() == [])
         await session.close()
     }
 
     @Test func editReplacesTheServerPackage() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         try await sandbox.serverFiles
             .createDirectoryRecursively(at: sandbox.serverPath("Doc.rtfd"))
-        try await write("first", to: "Doc.rtfd/text.rtf", in: sandbox)
+        try await sandbox.createFile(at: "Doc.rtfd/text.rtf", contents: "first")
         let session = try await startSession(in: sandbox)
         let edited = try sandbox.createFolder(at: "Doc.rtfd", in: .group)
         try sandbox.createFile(at: "Doc.rtfd/text.rtf", in: .group, contents: "mac")
 
         try await upload(edited, as: "Doc.rtfd", in: session)
 
-        #expect(try await read("Doc.rtfd/text.rtf", in: sandbox) == "mac")
-        #expect(try await names(in: ".sshadow/uploads", of: sandbox) == [])
-        #expect(try await names(in: ".sshadow", of: sandbox) == ["uploads"])
+        #expect(try await sandbox.contents(of: "Doc.rtfd/text.rtf") == "mac")
+        #expect(try await sandbox.names(in: ".sshadow/uploads") == [])
+        #expect(try await sandbox.names(in: ".sshadow") == ["uploads"])
         await session.close()
     }
 
     @Test func serverChangeJustBeforeTheSwapMovesToTrash() async throws {
-        let sandbox = try await TestSandbox.linux()
-        try await write("first", to: "notes.txt", in: sandbox)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "notes.txt", contents: "first")
         try await wrapAgent(
             in: sandbox,
             with: """
@@ -148,9 +148,9 @@ struct AgentUploadTests {
 
         try await edit("notes.txt", to: "mac", in: session, of: sandbox)
 
-        #expect(try await read("notes.txt", in: sandbox) == "mac")
-        #expect(try await read(".sshadow/trash/notes.txt", in: sandbox) == "SERVER")
-        #expect(try await names(in: ".sshadow/uploads", of: sandbox) == [])
+        #expect(try await sandbox.contents(of: "notes.txt") == "mac")
+        #expect(try await sandbox.contents(of: ".sshadow/trash/notes.txt") == "SERVER")
+        #expect(try await sandbox.names(in: ".sshadow/uploads") == [])
         #expect(try await session.child(name: "notes.txt") == notesId)
         #expect(
             try await session.child(of: .trashContainer, name: "notes.txt") != notesId
@@ -159,8 +159,8 @@ struct AgentUploadTests {
     }
 
     @Test func editUsesSFTPWhenTheServerCannotSwap() async throws {
-        let sandbox = try await TestSandbox.linux()
-        try await write("first", to: "notes.txt", in: sandbox)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "notes.txt", contents: "first")
         try await wrapAgent(
             in: sandbox,
             with: """
@@ -176,7 +176,7 @@ struct AgentUploadTests {
 
         try await edit("notes.txt", to: "mac", in: session, of: sandbox)
 
-        #expect(try await read("notes.txt", in: sandbox) == "mac")
+        #expect(try await sandbox.contents(of: "notes.txt") == "mac")
         await session.close()
     }
 
@@ -185,8 +185,8 @@ struct AgentUploadTests {
     @Test func editFailsWithoutRevertingWhenTheAgentStopsBeforeAnswering()
         async throws
     {
-        let sandbox = try await TestSandbox.linux()
-        try await write("first", to: "notes.txt", in: sandbox)
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "notes.txt", contents: "first")
         try await wrapAgent(
             in: sandbox,
             with: """
@@ -201,7 +201,7 @@ struct AgentUploadTests {
             try await edit("notes.txt", to: "mac", in: session, of: sandbox)
         }
 
-        #expect(try await read("notes.txt", in: sandbox) == "mac")
+        #expect(try await sandbox.contents(of: "notes.txt") == "mac")
         await session.close()
     }
 }
@@ -216,20 +216,20 @@ struct AgentWatchTests {
     )
 
     @Test func serverChangesAppearInListedFolders() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         sandbox.poll = Self.neverDue
         try await sandbox.serverFiles
             .createDirectoryRecursively(at: sandbox.serverPath("sub"))
         let session = try await startSession(in: sandbox)
-        try await write("", to: "watching.txt", in: sandbox)
+        try await sandbox.createFile(at: "watching.txt")
         await expect(eventually: { await has("watching.txt", in: session) })
 
-        try await write("", to: "new.txt", in: sandbox)
+        try await sandbox.createFile(at: "new.txt")
         await expect(eventually: { await has("new.txt", in: session) })
 
         let subId = try await session.child(name: "sub")
         _ = try await session.list(for: subId)
-        try await write("", to: "sub/watching.txt", in: sandbox)
+        try await sandbox.createFile(at: "sub/watching.txt")
         await expect(eventually: { await has("watching.txt", in: session, subId) })
 
         try await sandbox.serverFiles
@@ -239,7 +239,7 @@ struct AgentWatchTests {
     }
 
     @Test func ignoredFoldersAreNotWatched() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         sandbox.poll = Self.neverDue
         try await sandbox.serverFiles
             .createDirectoryRecursively(at: sandbox.serverPath("build/out"))
@@ -255,7 +255,7 @@ struct AgentWatchTests {
             await lastWatched(requests, in: sandbox) == ["", "build", "build/out"]
         })
 
-        try await write("build/", to: ".sshadowignore", in: sandbox)
+        try await sandbox.createFile(at: ".sshadowignore", contents: "build/")
         _ = try await session.list(for: session.child(name: "src"))
 
         await expect(eventually: { await lastWatched(requests, in: sandbox) == ["", "src"] })
@@ -263,7 +263,7 @@ struct AgentWatchTests {
     }
 
     @Test func missedChangesAreFoundByAFullPoll() async throws {
-        let sandbox = try await TestSandbox.linux()
+        let sandbox = try await TestSandbox()
         sandbox.poll = Self.neverDue
         try await wrapAgent(
             in: sandbox,
@@ -350,26 +350,6 @@ private func wrapAgent(in sandbox: TestSandbox, with script: String) async throw
     let real = "\(sandbox.agentInstall.serverDirectory)/.real"
     try await sandbox.serverFiles.move(from: agent, to: real)
     try await create(agent, with: "#!/bin/sh\nAGENT=\(real)\n\(script)\n", in: sandbox)
-}
-
-private func write(
-    _ contents: String,
-    to path: String,
-    in sandbox: TestSandbox
-) async throws {
-    try await create(sandbox.serverPath(path), with: contents, in: sandbox)
-}
-
-private func read(_ path: String, in sandbox: TestSandbox) async throws -> String {
-    try await contents(of: sandbox.serverPath(path), in: sandbox)
-}
-
-private func names(in path: String, of sandbox: TestSandbox) async throws -> [String] {
-    try await sandbox.serverFiles.withDirectory(at: sandbox.serverPath(path)) { entries in
-        var names: [String] = []
-        for try await entry in entries { names.append(entry.name) }
-        return names
-    }
 }
 
 private func connect(_ sandbox: TestSandbox) async throws -> SSHClient {

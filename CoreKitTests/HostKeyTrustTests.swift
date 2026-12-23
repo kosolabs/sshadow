@@ -102,7 +102,7 @@ struct HostKeyTrustTests {
     }
 
     @Test func resolveHostKeyTrustsTheServersKey() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let model = ConnectionConfigModel(host: sandbox.host, port: sandbox.port)
 
         try await withConnectRetries {
@@ -110,7 +110,7 @@ struct HostKeyTrustTests {
             try await model.resolveHostKey()
         }
 
-        #expect(model.effectiveHostKey == (try sandbox.serverHostKey))
+        #expect(model.effectiveHostKey == (try TestServer.hostKey))
     }
 
     @Test func resolveHostKeyForRefusedPortTrustsNothing() async throws {

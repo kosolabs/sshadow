@@ -43,9 +43,11 @@ struct EventsTests {
         log.warning("c")
         log.error("d")
 
+        let levels = await saved(4, in: store, advancing: clock)
+            .map { ($0.message, $0.level) }
         #expect(
-            await saved(4, in: store, advancing: clock).map(\.level)
-                == [.info, .notice, .warning, .error]
+            Dictionary(uniqueKeysWithValues: levels)
+                == ["a": .info, "b": .notice, "c": .warning, "d": .error]
         )
     }
 

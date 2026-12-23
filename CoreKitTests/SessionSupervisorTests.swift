@@ -241,7 +241,7 @@ private func waitUntil(
 
 struct SessionSupervisorTests {
     @Test func withSessionThrowsWhenOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let supervisor = try await SessionSupervisor(
             domain: sandbox.domain,
             openSession: sandbox.sessionProvider(),
@@ -256,7 +256,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectResumesBrokersAndServesSession() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -285,7 +285,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func onlineStatusShowsWhetherTheAgentIsRunning() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()
@@ -314,7 +314,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectedSessionStartsWithoutTheAgent() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()
         )
@@ -339,7 +339,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectThrowsAndStaysOfflineWhenConnectFails() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -367,7 +367,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectRetriesUntilConnectSucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()
@@ -399,7 +399,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectionLostSuspendsThenReconnects() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
@@ -434,7 +434,7 @@ struct SessionSupervisorTests {
     @Test func connectionLostReportedFromCancelledTaskTearsDownCleanly()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let xpc = SpyXPCBroker()
         let provider = try await SpySessionProvider(
@@ -465,7 +465,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectionLostAfterPauseDoesNotReconnect() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -499,7 +499,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectionLostWhileConnectingDoesNotReconnect() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -540,7 +540,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableWhileConnectingCancelsAndRemoves() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
@@ -587,7 +587,7 @@ struct SessionSupervisorTests {
     @Test func pauseWhileConnectingSuspendsInsteadOfComingOnline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
@@ -628,7 +628,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableWhileConnectFailsReportsCancelled() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
@@ -671,7 +671,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableRemoves() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -694,7 +694,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func pauseSuspendsAndClosesRatherThanRemoves() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -722,7 +722,7 @@ struct SessionSupervisorTests {
     @Test func pauseWhileReconnectInFlightTearsDownInsteadOfComingOnline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
@@ -774,7 +774,7 @@ struct SessionSupervisorTests {
     @Test func pauseStopsAReconnectTheServerNeverAnswers() async throws {
         let silent = try SilentListener()
         defer { silent.close() }
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let supervisor = try await SessionSupervisor(
             domain: sandbox.domain,
             openSession: sandbox.sessionProvider(),
@@ -819,7 +819,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func pauseWhileReconnectingBetweenAttemptsGoesOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .seconds(30)
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
@@ -866,7 +866,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectGoesOfflineOnPermanentFailure() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -912,7 +912,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func connectWithChangedHostKeyGoesOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let supervisor = SessionSupervisor(
             domain: sandbox.domain,
@@ -947,7 +947,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectGoesOfflineWhenHostKeyChanges() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let events = Events()
@@ -996,7 +996,7 @@ struct SessionSupervisorTests {
     @Test func reconnectFromOfflineRetriesUntilConnectSucceeds()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider(),
@@ -1022,7 +1022,7 @@ struct SessionSupervisorTests {
     @Test func reconnectFromOfflineEmitsReconnectingThenOnline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -1057,7 +1057,7 @@ struct SessionSupervisorTests {
     @Test func reconnectFromOfflineGoesOfflineOnPermanentFailure()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -1088,7 +1088,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectWhileOnlineDoesNothing() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -1114,7 +1114,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconfigureFromPausedReconnectsWithNewConfig() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -1166,7 +1166,7 @@ struct SessionSupervisorTests {
     @Test func connectFailureEmitsFailedOfflineWithoutReconnecting()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider(),
@@ -1196,7 +1196,7 @@ struct SessionSupervisorTests {
     @Test func connectionLostEmitsReconnectingWithErrorThenOnline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
@@ -1235,7 +1235,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableWhileReconnectingCancelsAndRemoves() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .seconds(30)
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
@@ -1282,7 +1282,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func pauseFromOnlineEmitsDisconnectingThenOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()
@@ -1309,7 +1309,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableFromOnlineEmitsDisconnectingThenOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()
@@ -1334,7 +1334,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableWhileDisconnectingRemovesWithoutWaiting() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let ext = SpyExtensionController()
         let supervisor = try await SessionSupervisor(
@@ -1366,7 +1366,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableFromPausedRemovesDomain() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
@@ -1398,7 +1398,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func disableFromFailedRemovesDomain() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
@@ -1444,7 +1444,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func pauseFromFailedSuspendsAsPaused() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let spy = StatusSpy()
         let xpc = SpyXPCBroker()
@@ -1486,7 +1486,7 @@ struct SessionSupervisorTests {
     @Test func refusedExtensionWhileConnectingSuspendsAndGoesOffline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -1515,7 +1515,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func refusedExtensionWhileOnlineSuspendsAndGoesOffline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -1543,7 +1543,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func pauseFromRefusedExtensionSuspendsAsPaused() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let supervisor = try await SessionSupervisor(
@@ -1569,7 +1569,7 @@ struct SessionSupervisorTests {
     @Test func unreachableExtensionWhileConnectingSuspendsAndGoesOffline()
         async throws
     {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let xpc = SpyXPCBroker()
         let ext = SpyExtensionController()
         let provider = try await SpySessionProvider(
@@ -1596,7 +1596,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func updateAppliesLiveSettingsToTheOnlineSession() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let supervisor = try await SessionSupervisor(
             domain: sandbox.domain,
             openSession: sandbox.sessionProvider(),
@@ -1618,7 +1618,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func updateWhileConnectingAppliesOnceOnline() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider(),
             gateFromCall: 1
@@ -1649,7 +1649,7 @@ struct SessionSupervisorTests {
     }
 
     @Test func reconnectAfterLossUsesUpdatedSettings() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         sandbox.maxReconnectDelay = .milliseconds(5)
         let provider = try await SpySessionProvider(
             base: sandbox.sessionProvider()

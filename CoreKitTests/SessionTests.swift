@@ -188,10 +188,24 @@ extension TestSandbox {
         case link(path: String, target: String)
     }
 
-    @discardableResult
     fileprivate func createPackage(
         at root: String,
-        in location: TestSandbox.Location = .remote,
+        files: [Thing] = [.file(path: "TXT.rtf", contents: "{\rtf1 hello}")]
+    ) async throws {
+        try await createFolder(at: root)
+        for file in files {
+            switch file {
+            case .file(let path, let contents):
+                try await createFile(at: "\(root)/\(path)", contents: contents)
+            case .link(let path, let target):
+                try await createSymlink(at: "\(root)/\(path)", target: target)
+            }
+        }
+    }
+
+    fileprivate func createPackage(
+        at root: String,
+        in location: Location,
         files: [Thing] = [.file(path: "TXT.rtf", contents: "{\rtf1 hello}")]
     ) throws -> URL {
         let url = try createFolder(at: root, in: location)
@@ -213,13 +227,41 @@ extension TestSandbox {
         }
         return url
     }
-}
 
-extension TestSandbox {
-    fileprivate func stagedUploads() throws -> [String] {
-        let url = url(for: ".sshadow/uploads")
-        guard FileManager.default.fileExists(at: url) else { return [] }
-        return try FileManager.default.contentsOfDirectory(atPath: url.path)
+    /// The package's manifest as the Mac would list it: every symlink has mode
+    /// 0777 on Linux, and 0755 on macOS.
+    fileprivate func manifest(of path: String) async throws -> Manifest {
+        let manifest = try await Manifest(
+            from: serverPath(path),
+            sftp: serverFiles
+        )
+        return try Manifest(
+            entries: manifest.entries.map { entry in
+                guard case .symlink = entry.kind else { return entry }
+                return Manifest.Entry(
+                    path: entry.path,
+                    kind: entry.kind,
+                    mode: 0o755
+                )
+            }
+        )
+    }
+
+    fileprivate func packageContents(
+        of path: String
+    ) async throws -> [String: Data] {
+        var result: [String: Data] = [:]
+        for entry in try await manifest(of: path).entries {
+            if case .file = entry.kind {
+                result[entry.path] = try await data(at: "\(path)/\(entry.path)")
+            }
+        }
+        return result
+    }
+
+    fileprivate func stagedUploads() async throws -> [String] {
+        guard try await exists(at: ".sshadow/uploads") else { return [] }
+        return try await names(in: ".sshadow/uploads")
     }
 }
 
@@ -252,8 +294,8 @@ extension Session {
 struct SessionTests {
     struct NameChildParentPathTests {
         @Test func nameReturnsFilenameForItem() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt")
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(name: "file.txt")
@@ -262,8 +304,8 @@ struct SessionTests {
         }
 
         @Test func nameReturnsFilenameForNestedItem() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
@@ -273,8 +315,8 @@ struct SessionTests {
         }
 
         @Test func parentOfTopLevelItemIsRootContainer() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "folder")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "folder")
             let session = try await sandbox.getSession()
 
             let topLevel = try await session.child(name: "folder")
@@ -283,8 +325,8 @@ struct SessionTests {
         }
 
         @Test func parentOfItemInTrashIsTrashContainer() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadow/trash/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadow/trash/file.txt")
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(
@@ -296,8 +338,8 @@ struct SessionTests {
         }
 
         @Test func parentOfItemIsParentFolder() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
@@ -307,8 +349,8 @@ struct SessionTests {
         }
 
         @Test func parentOfDeeplyNestedItemIsImmediateParent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/subdir/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/subdir/file.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
@@ -319,52 +361,52 @@ struct SessionTests {
         }
 
         @Test func pathForRootContainerReturnsConfigPath() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let path = try await session.path(for: .rootContainer)
-            #expect(path == sandbox.path(in: .remote))
+            #expect(path == sandbox.serverPath())
         }
 
         @Test func pathForItemReturnsCombinedPath() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
             let itemId = try await session.child(of: folderId, name: "file.txt")
             let path = try await session.path(for: itemId)
-            #expect(path == sandbox.path(for: "folder/file.txt", in: .remote))
+            #expect(path == sandbox.serverPath("folder/file.txt"))
         }
 
         @Test func pathForNameInParentReturnsCombinedPath() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
             let path = try await session.path(for: "file.txt", in: folderId)
-            #expect(path == sandbox.path(for: "folder/file.txt", in: .remote))
+            #expect(path == sandbox.serverPath("folder/file.txt"))
         }
 
         @Test func pathForNameInRootReturnsCombinedPath() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt")
             let session = try await sandbox.getSession()
 
             let path = try await session.path(
                 for: "file.txt",
                 in: .rootContainer
             )
-            #expect(path == sandbox.path(for: "file.txt", in: .remote))
+            #expect(path == sandbox.serverPath("file.txt"))
         }
     }
 
     struct ItemTests {
         @Test func itemForFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let contents = "Hello, World!"
-            try sandbox.createFile(at: "file.txt", contents: contents)
+            try await sandbox.createFile(at: "file.txt", contents: contents)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "file.txt")
@@ -377,8 +419,8 @@ struct SessionTests {
         }
 
         @Test func itemForFolderSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "folder")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "folder")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "folder")
@@ -390,9 +432,9 @@ struct SessionTests {
         }
 
         @Test func itemForSymlinkSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "target.txt")
-            try sandbox.createSymlink(at: "symlink.txt", target: "target.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "target.txt")
+            try await sandbox.createSymlink(at: "symlink.txt", target: "target.txt")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "symlink.txt")
@@ -403,8 +445,8 @@ struct SessionTests {
         }
 
         @Test func itemHasCorrectParent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt", contents: "data")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt", contents: "data")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
@@ -415,26 +457,26 @@ struct SessionTests {
         }
 
         @Test func itemReturnsCachedSnapshotWhenWarm() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let original = "1"
-            try sandbox.createFile(at: "refresh.txt", contents: original)
+            try await sandbox.createFile(at: "refresh.txt", contents: original)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "refresh.txt")
             let updated = "22"
-            try sandbox.createFile(at: "refresh.txt", contents: updated)
+            try await sandbox.createFile(at: "refresh.txt", contents: updated)
 
             let item = try await session.item(for: itemId)
             #expect(item.size == UInt64(original.utf8.count))
         }
 
         @Test func itemServedFromCacheAfterFileDeleted() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "ghost.txt", contents: "boo")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "ghost.txt", contents: "boo")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "ghost.txt")
-            try sandbox.removeItem(at: "ghost.txt")
+            try await sandbox.removeItem(at: "ghost.txt")
 
             let item = try await session.item(for: itemId)
             #expect(item.name == "ghost.txt")
@@ -444,8 +486,8 @@ struct SessionTests {
 
     struct ListTests {
         @Test func listReportsPackageKind() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Doc.rtfd/TXT.rtf", contents: "rtf")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Doc.rtfd/TXT.rtf", contents: "rtf")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -456,10 +498,10 @@ struct SessionTests {
         }
 
         @Test func listReturnsFilesFoldersAndSymlinks() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", contents: "hello")
-            try sandbox.createFolder(at: "folder")
-            try sandbox.createSymlink(at: "link.txt", target: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", contents: "hello")
+            try await sandbox.createFolder(at: "folder")
+            try await sandbox.createSymlink(at: "link.txt", target: "file.txt")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -481,7 +523,7 @@ struct SessionTests {
         }
 
         @Test func listEmptyDirectoryReturnsEmpty() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -490,8 +532,8 @@ struct SessionTests {
         }
 
         @Test func listEntriesHaveCorrectParent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/child.txt", contents: "data")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/child.txt", contents: "data")
             let session = try await sandbox.getSession()
 
             let parentId = try await session.child(name: "folder")
@@ -504,9 +546,9 @@ struct SessionTests {
         }
 
         @Test func listPopulatesSnapshotInDb() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let contents = "Hello, World!"
-            try sandbox.createFile(at: "file.txt", contents: contents)
+            try await sandbox.createFile(at: "file.txt", contents: contents)
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -521,10 +563,10 @@ struct SessionTests {
         }
 
         @Test func listPopulatesSnapshotForFolderAndSymlink() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir")
-            try sandbox.createFile(at: "target.txt", contents: "hi")
-            try sandbox.createSymlink(at: "link.txt", target: "target.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir")
+            try await sandbox.createFile(at: "target.txt", contents: "hi")
+            try await sandbox.createSymlink(at: "link.txt", target: "target.txt")
             let session = try await sandbox.getSession()
 
             _ = try await session.list(for: .rootContainer)
@@ -538,8 +580,8 @@ struct SessionTests {
         }
 
         @Test func listTrashWithOneFileMarksTrashEnumerated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadow/trash/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadow/trash/file.txt")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .trashContainer)
@@ -549,8 +591,8 @@ struct SessionTests {
         }
 
         @Test func listEmptyTrashMarksTrashEnumerated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: ".sshadow/trash")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: ".sshadow/trash")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .trashContainer)
@@ -560,8 +602,8 @@ struct SessionTests {
         }
 
         @Test func listRootDoesNotIncludeSSHadowFolder() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: ".sshadow/trash")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: ".sshadow/trash")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -570,7 +612,7 @@ struct SessionTests {
         }
 
         @Test func listNonExistentTrashMarksTrashEnumerated() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .trashContainer)
@@ -580,32 +622,32 @@ struct SessionTests {
         }
 
         @Test func listStampsEnumeratedAt() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "leaf.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "leaf.txt")
             let session = try await sandbox.getSession()
 
             #expect(try await session.item(for: .trashContainer).isEnumerated)
         }
 
         @Test func listServesEmptyDirectoryFromCache() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "empty")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "empty")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "empty")
-            try sandbox.removeItem(at: "empty")
+            try await sandbox.removeItem(at: "empty")
 
             let items = try await session.list(for: folderId)
             #expect(items.isEmpty)
         }
 
         @Test func listServesPopulatedDirectoryFromCache() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/file.txt", contents: "hello")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/file.txt", contents: "hello")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
-            try sandbox.removeItem(at: "folder/file.txt")
+            try await sandbox.removeItem(at: "folder/file.txt")
 
             let items = try await session.list(for: folderId)
             let file = try #require(items.first { $0.name == "file.txt" })
@@ -613,12 +655,12 @@ struct SessionTests {
         }
 
         @Test func listServesSymlinkFromCacheWithTarget() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "target.txt", contents: "hi")
-            try sandbox.createSymlink(at: "link.txt", target: "target.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "target.txt", contents: "hi")
+            try await sandbox.createSymlink(at: "link.txt", target: "target.txt")
             let session = try await sandbox.getSession()
 
-            try sandbox.removeItem(at: "link.txt")
+            try await sandbox.removeItem(at: "link.txt")
 
             let items = try await session.list(for: .rootContainer)
             let symlink = try #require(items.first { $0.name == "link.txt" })
@@ -626,12 +668,12 @@ struct SessionTests {
         }
 
         @Test func listDoesNotReEnumerateEnumeratedFolder() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "folder")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "folder")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
-            try sandbox.createFile(at: "folder/sneaky.txt", contents: "boo")
+            try await sandbox.createFile(at: "folder/sneaky.txt", contents: "boo")
 
             let items = try await session.list(for: folderId)
 
@@ -639,12 +681,12 @@ struct SessionTests {
         }
 
         @Test func listThrowsForMissingNonTrashFolder() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
-            try sandbox.createFolder(at: "ghost")
+            try await sandbox.createFolder(at: "ghost")
             _ = try await session.reconcileAll()
             let ghost = try await session.child(name: "ghost")
-            try sandbox.removeItem(at: "ghost")
+            try await sandbox.removeItem(at: "ghost")
 
             await #expect(throws: CoreError.itemNotFound(ghost.rawValue)) {
                 try await session.list(for: ghost)
@@ -654,14 +696,14 @@ struct SessionTests {
 
     struct ListIgnoreTests {
         @Test func listOmitsIgnoredEntries() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "build/\n*.log\n"
             )
-            try sandbox.createFolder(at: "build")
-            try sandbox.createFile(at: "debug.log")
-            try sandbox.createFile(at: "keep.txt")
+            try await sandbox.createFolder(at: "build")
+            try await sandbox.createFile(at: "debug.log")
+            try await sandbox.createFile(at: "keep.txt")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .rootContainer)
@@ -670,10 +712,10 @@ struct SessionTests {
         }
 
         @Test func nestedIgnoreFileAppliesToItsDirectory() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "src/.sshadowignore", contents: "*.o\n")
-            try sandbox.createFile(at: "src/a.o")
-            try sandbox.createFile(at: "b.o")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "src/.sshadowignore", contents: "*.o\n")
+            try await sandbox.createFile(at: "src/a.o")
+            try await sandbox.createFile(at: "b.o")
             let session = try await sandbox.getSession()
             let srcId = try await session.child(name: "src")
 
@@ -685,19 +727,19 @@ struct SessionTests {
         }
 
         @Test func newlyIgnoredMaterializedItemsStayOnReconcile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             sandbox.materializedItems.materialize(aId)
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "*.txt\n",
                 modifyDate: .now + 60
             )
-            try sandbox.createFile(at: "b.log")
+            try await sandbox.createFile(at: "b.log")
             let changes = try await session.reconcileAll()
             let items = try await session.list(for: .rootContainer)
 
@@ -708,30 +750,30 @@ struct SessionTests {
         }
 
         @Test func remoteEditsToIgnoredWatchedFileAreSkipped() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "b.txt", contents: "b")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "b.txt", contents: "b")
             let session = try await sandbox.getSession()
             let bId = try await session.child(name: "b.txt")
             sandbox.materializedItems.materialize(bId)
             await session.setWatched([bId])
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "b.txt\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "b.txt\n")
             _ = try await session.reconcileAll()
-            try sandbox.createFile(at: "b.txt", contents: "remote edit")
+            try await sandbox.createFile(at: "b.txt", contents: "remote edit")
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
         }
 
         @Test func remoteRuleChangeCallsHandler() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
 
             try await confirmation { called in
                 let session = try await sandbox.getSession(
                     ignoreRulesChangedHandler: { called() }
                 )
-                try sandbox.createFile(
+                try await sandbox.createFile(
                     at: ".sshadowignore",
                     contents: "*.tmp\n",
                     modifyDate: .now + 60
@@ -741,19 +783,19 @@ struct SessionTests {
         }
 
         @Test func listingSkipsIgnoreFileWithSameVersion() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let modified = Date(timeIntervalSince1970: 1_000_000)
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "*.log\n",
                 modifyDate: modified
             )
-            try sandbox.createFile(at: "a.log")
-            try sandbox.createFile(at: "a.tmp")
+            try await sandbox.createFile(at: "a.log")
+            try await sandbox.createFile(at: "a.tmp")
             let session = try await sandbox.getSession()
             _ = try await session.list(for: .rootContainer)
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "*.tmp\n",
                 modifyDate: modified
@@ -764,11 +806,11 @@ struct SessionTests {
         }
 
         @Test func pollRereadsChangedIgnoreFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "*.tmp\n",
                 modifyDate: .now + 60
@@ -790,54 +832,54 @@ struct SessionTests {
                 )
             }
 
-            #expect(sandbox.exists(at: "a.log"))
-            #expect(!sandbox.exists(at: "a.tmp"))
+            #expect(try await sandbox.exists(at: "a.log"))
+            #expect(try await !sandbox.exists(at: "a.tmp"))
         }
 
         @Test func ignoredRemoteAdditionIsNoChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "new.log")
+            try await sandbox.createFile(at: "new.log")
             let changes = try await session.reconcileAll()
 
             #expect(changes == [])
         }
 
         @Test func ignoredRemoteSymlinkIsNoChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
 
-            try sandbox.createSymlink(at: "remote.log", target: "a.txt")
+            try await sandbox.createSymlink(at: "remote.log", target: "a.txt")
             let changes = try await session.reconcileAll()
 
             #expect(changes == [])
         }
 
         @Test func remoteRenameToIgnoredNameIsDeletion() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             sandbox.materializedItems.materialize(aId)
 
-            try sandbox.move(from: "a.txt", to: "a.log")
+            try await sandbox.move(from: "a.txt", to: "a.log")
             let changes = try await session.reconcileAll()
 
             #expect(changes == [.delete(itemId: aId.rawValue)])
         }
 
         @Test func remoteRenameFromIgnoredNameIsAddition() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.log", contents: "a")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.log", contents: "a")
             let session = try await sandbox.getSession()
 
-            try sandbox.move(from: "a.log", to: "a.txt")
+            try await sandbox.move(from: "a.log", to: "a.txt")
             let (updates, deletedIds) = try await session.reconcileAll().split()
 
             #expect(updates.map(\.name) == ["a.txt"])
@@ -845,16 +887,16 @@ struct SessionTests {
         }
 
         @Test func emptyingRemoteIgnoreFileAddsIgnoredItems() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "build/\n*.log\n"
             )
-            try sandbox.createFile(at: "build/out.o")
-            try sandbox.createFile(at: "debug.log")
+            try await sandbox.createFile(at: "build/out.o")
+            try await sandbox.createFile(at: "debug.log")
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "")
             let (updates, deletedIds) = try await session.reconcileAll().split()
 
             #expect(
@@ -864,17 +906,17 @@ struct SessionTests {
         }
 
         @Test func deletingRemoteIgnoreFileAddsIgnoredItems() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: ".sshadowignore",
                 contents: "build/\n*.log\n"
             )
-            try sandbox.createFile(at: "build/out.o")
-            try sandbox.createFile(at: "debug.log")
+            try await sandbox.createFile(at: "build/out.o")
+            try await sandbox.createFile(at: "debug.log")
             let session = try await sandbox.getSession()
             let ignoreId = try await session.child(name: ".sshadowignore")
 
-            try sandbox.removeItem(at: ".sshadowignore")
+            try await sandbox.removeItem(at: ".sshadowignore")
             let (updates, deletedIds) = try await session.reconcileAll().split()
 
             #expect(Set(updates.map(\.name)) == ["build", "debug.log"])
@@ -884,19 +926,19 @@ struct SessionTests {
         @Test func remoteEditWhileIgnoredArrivesOnceRuleIsRemoved()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt", contents: "a")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt", contents: "a")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
             let aId = try await session.child(of: dataId, name: "a.txt")
             sandbox.materializedItems.materialize(dataId, aId)
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             _ = try await session.reconcileAll()
 
-            try sandbox.createFile(at: "data/a.txt", contents: "remote edit")
+            try await sandbox.createFile(at: "data/a.txt", contents: "remote edit")
             let ignoredChanges = try await session.reconcileAll()
-            try sandbox.createFile(at: ".sshadowignore", contents: "")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "")
             let (updates, _) = try await session.reconcileAll().split()
 
             #expect(ignoredChanges == [])
@@ -904,27 +946,27 @@ struct SessionTests {
         }
 
         @Test func remoteDeleteOfIgnoredItemIsNoChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt", contents: "a")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt", contents: "a")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
             let aId = try await session.child(of: dataId, name: "a.txt")
             sandbox.materializedItems.materialize(dataId, aId)
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             _ = try await session.reconcileAll()
 
-            try sandbox.removeItem(at: "data/a.txt")
+            try await sandbox.removeItem(at: "data/a.txt")
             let changes = try await session.reconcileAll()
 
             #expect(changes == [])
         }
 
         @Test func movingIgnoreFileAddsItemsItIgnored() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "src/.sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "src/y.log")
-            try sandbox.createFolder(at: "docs")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "src/.sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "src/y.log")
+            try await sandbox.createFolder(at: "docs")
             let session = try await sandbox.getSession()
             let srcId = try await session.child(name: "src")
             let docsId = try await session.child(name: "docs")
@@ -946,9 +988,9 @@ struct SessionTests {
         }
 
         @Test func trashIsNotFiltered() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: ".sshadow/trash/old.log")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: ".sshadow/trash/old.log")
             let session = try await sandbox.getSession()
 
             let items = try await session.list(for: .trashContainer)
@@ -957,10 +999,10 @@ struct SessionTests {
         }
 
         @Test func uploadUsesListedRemoteIgnoreFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "build/\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "build/\n")
             let session = try await sandbox.getSession()
-            try sandbox.removeItem(at: ".sshadowignore")
+            try await sandbox.removeItem(at: ".sshadowignore")
 
             await #expect(throws: CoreError.ignored) {
                 try await session.createDirectory(
@@ -970,35 +1012,35 @@ struct SessionTests {
                 )
             }
 
-            #expect(!sandbox.exists(at: "build"))
+            #expect(try await !sandbox.exists(at: "build"))
         }
     }
 
     struct HideDatalessTests {
         @Test func newlyIgnoredDatalessFileIsHiddenOnReconcile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
             let changes = try await session.reconcileAll()
             let items = try await session.list(for: .rootContainer)
 
             #expect(changes.contains(.delete(itemId: aId.rawValue)))
             #expect(Set(items.map(\.name)) == [".sshadowignore"])
-            #expect(sandbox.exists(at: "a.txt"))
+            #expect(try await sandbox.exists(at: "a.txt"))
         }
 
         @Test func ignoredItemsStayWhenMaterializedSetIsUnavailable()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
             sandbox.materializedItems.failNext(1)
             let changes = try await session.reconcileAll()
 
@@ -1007,9 +1049,9 @@ struct SessionTests {
         }
 
         @Test func newlyIgnoredDatalessWatchedFileIsHidden() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
-            try sandbox.createFile(at: "other.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
+            try await sandbox.createFile(at: "other.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             let otherId = try await session.child(name: "other.txt")
@@ -1028,24 +1070,24 @@ struct SessionTests {
         }
 
         @Test func newlyIgnoredDatalessFolderIsHidden() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             let changes = try await session.reconcileAll()
 
             #expect(changes.contains(.delete(itemId: dataId.rawValue)))
-            #expect(sandbox.exists(at: "data/a.txt"))
+            #expect(try await sandbox.exists(at: "data/a.txt"))
         }
 
         @Test func newlyIgnoredMaterializedFolderHidesOnlyDatalessChildren()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/read.txt")
-            try sandbox.createFile(at: "data/unread.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/read.txt")
+            try await sandbox.createFile(at: "data/unread.txt")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
@@ -1056,7 +1098,7 @@ struct SessionTests {
             )
             sandbox.materializedItems.materialize(dataId, readId)
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             let changes = try await session.reconcileAll()
             let children = try await session.list(for: dataId)
 
@@ -1070,15 +1112,15 @@ struct SessionTests {
         @Test func newlyIgnoredFolderWithNothingDownloadedIsHidden()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
             let aId = try await session.child(of: dataId, name: "a.txt")
             sandbox.materializedItems.materialize(dataId)
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             let changes = try await session.reconcileAll()
             let (anchor, _) = await session.changes(since: 0)
             await session.refreshMaterialized().value
@@ -1093,15 +1135,15 @@ struct SessionTests {
         }
 
         @Test func ignoredFolderStaysWhenEvictionIsRefused() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
             sandbox.materializedItems.materialize(dataId)
             sandbox.materializedItems.refuseEviction()
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             _ = try await session.reconcileAll()
             let (anchor, _) = await session.changes(since: 0)
             await session.refreshMaterialized().value
@@ -1112,12 +1154,12 @@ struct SessionTests {
         }
 
         @Test func evictingIgnoredFileHidesIt() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             sandbox.materializedItems.materialize(aId)
-            try sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
             _ = try await session.reconcileAll()
             let (anchor, _) = await session.changes(since: 0)
 
@@ -1135,14 +1177,14 @@ struct SessionTests {
         @Test func evictingLastFileInsideIgnoredFolderHidesBoth()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "data/a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "data/a.txt")
             let session = try await sandbox.getSession()
             let dataId = try await session.child(name: "data")
             _ = try await session.list(for: dataId)
             let aId = try await session.child(of: dataId, name: "a.txt")
             sandbox.materializedItems.materialize(dataId, aId)
-            try sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "data/\n")
             _ = try await session.reconcileAll()
             let (anchor, _) = await session.changes(since: 0)
 
@@ -1167,8 +1209,8 @@ struct SessionTests {
         }
 
         @Test func evictingSyncedFileKeepsIt() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             sandbox.materializedItems.materialize(aId)
@@ -1187,12 +1229,12 @@ struct SessionTests {
         }
 
         @Test func downloadRefusesIgnoredItem() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             sandbox.materializedItems.materialize(aId)
-            try sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "a.txt\n")
             _ = try await session.reconcileAll()
 
             await #expect(throws: CoreError.itemNotFound) {
@@ -1206,7 +1248,7 @@ struct SessionTests {
 
     struct ProviderTests {
         @Test func startedSessionRetriesIgnoredItems() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let config = try sandbox.config
 
             try await confirmation { called in
@@ -1237,7 +1279,7 @@ struct SessionTests {
         }
 
         @Test func startedSessionLoadsMaterializedItems() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let config = try sandbox.config
             let store = sandbox.materializedItems
             let provider = try await Session.provider(
@@ -1275,8 +1317,8 @@ struct SessionTests {
 
     struct ReconcileAllTests {
         @Test func remoteEditChangesContentVersion() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "a.txt",
                 contents: "a",
                 modifyDate: Date(timeIntervalSince1970: 1_000_000)
@@ -1285,7 +1327,7 @@ struct SessionTests {
             let aId = try await session.child(name: "a.txt")
             let before = try await session.item(for: aId)
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "a.txt",
                 contents: "b",
                 modifyDate: Date(timeIntervalSince1970: 2_000_000)
@@ -1299,9 +1341,9 @@ struct SessionTests {
         let end: Date = Date(timeIntervalSince1970: 1_760_000_000)
 
         @Test func reconcileNoChanges() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
-            try sandbox.createSymlink(at: "other/link.txt", target: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            try await sandbox.createSymlink(at: "other/link.txt", target: "file.txt")
             let session = try await sandbox.getSession()
 
             let changes = try await session.reconcileAll()
@@ -1312,13 +1354,13 @@ struct SessionTests {
         }
 
         @Test func reconcileFileCreated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1329,12 +1371,12 @@ struct SessionTests {
         }
 
         @Test func reconcileIgnoresChangesInsidePackage() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "Doc.rtfd/new.rtf", modifyDate: end)
-            try sandbox.touch("Doc.rtfd", modifyDate: start)
+            try await sandbox.createFile(at: "Doc.rtfd/new.rtf", modifyDate: end)
+            try await sandbox.touch("Doc.rtfd", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1343,18 +1385,18 @@ struct SessionTests {
         }
 
         @Test func reconcileFileSizeChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let currValue = "curr"
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "dir/item.txt",
                 contents: currValue,
                 modifyDate: end
             )
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1365,12 +1407,12 @@ struct SessionTests {
         }
 
         @Test func reconcileFilePermissionsChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.touch("dir/item.txt", permissions: 0o444)
+            try await sandbox.touch("dir/item.txt", permissions: 0o444)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1381,13 +1423,13 @@ struct SessionTests {
         }
 
         @Test func reconcileFileDateModifiedChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1398,14 +1440,14 @@ struct SessionTests {
         }
 
         @Test func reconcileFileDeleted() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.id(of: "dir/item.txt")
-            try sandbox.removeItem(at: "dir/item.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.removeItem(at: "dir/item.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1414,14 +1456,14 @@ struct SessionTests {
         }
 
         @Test func reconcileFileMoved() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/old.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/old.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let oldId = try await session.id(of: "dir/old.txt")
-            try sandbox.move(from: "dir/old.txt", to: "dir/new.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.move(from: "dir/old.txt", to: "dir/new.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1431,13 +1473,13 @@ struct SessionTests {
         }
 
         @Test func reconcileFolderCreated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFolder(at: "dir/subdir", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFolder(at: "dir/subdir", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1448,14 +1490,14 @@ struct SessionTests {
         }
 
         @Test func reconcileFolderDeleted() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir/subdir", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir/subdir", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.id(of: "dir/subdir")
-            try sandbox.removeItem(at: "dir/subdir")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.removeItem(at: "dir/subdir")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1464,15 +1506,15 @@ struct SessionTests {
         }
 
         @Test func reconcileFileReplacedWithFolder() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir/thing", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir/thing", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.id(of: "dir/thing")
-            try sandbox.removeItem(at: "dir/thing")
-            try sandbox.createFile(at: "dir/thing", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.removeItem(at: "dir/thing")
+            try await sandbox.createFile(at: "dir/thing", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1483,23 +1525,23 @@ struct SessionTests {
         }
 
         @Test func reconcileMixedChangesInOneFolder() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             for name in ["same", "edited", "deleted"] {
-                try sandbox.createFile(at: "dir/\(name)", modifyDate: start)
+                try await sandbox.createFile(at: "dir/\(name)", modifyDate: start)
             }
-            try sandbox.createFolder(at: "dir/replaced", modifyDate: start)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFolder(at: "dir/replaced", modifyDate: start)
+            try await sandbox.touch("dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let editedId = try await session.id(of: "dir/edited")
             let deletedId = try await session.id(of: "dir/deleted")
             let replacedId = try await session.id(of: "dir/replaced")
-            try sandbox.touch("dir/edited", modifyDate: end)
-            try sandbox.removeItem(at: "dir/deleted")
-            try sandbox.removeItem(at: "dir/replaced")
-            try sandbox.createFile(at: "dir/replaced", modifyDate: end)
-            try sandbox.createFile(at: "dir/added", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.touch("dir/edited", modifyDate: end)
+            try await sandbox.removeItem(at: "dir/deleted")
+            try await sandbox.removeItem(at: "dir/replaced")
+            try await sandbox.createFile(at: "dir/replaced", modifyDate: end)
+            try await sandbox.createFile(at: "dir/added", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1511,13 +1553,13 @@ struct SessionTests {
         }
 
         @Test func reconcileSymlinkCreated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/target.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/target.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createSymlink(at: "dir/link.txt", target: "target.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createSymlink(at: "dir/link.txt", target: "target.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1527,15 +1569,15 @@ struct SessionTests {
         }
 
         @Test func reconcileSymlinkDeleted() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/target.txt", modifyDate: start)
-            try sandbox.createSymlink(at: "dir/link.txt", target: "target.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/target.txt", modifyDate: start)
+            try await sandbox.createSymlink(at: "dir/link.txt", target: "target.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let linkId = try await session.id(of: "dir/target.txt")
-            try sandbox.removeItem(at: "dir/target.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.removeItem(at: "dir/target.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1544,16 +1586,16 @@ struct SessionTests {
         }
 
         @Test func reconcileSymlinkDateModifiedChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createSymlink(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createSymlink(
                 at: "dir/broken.txt",
                 target: "missing.txt",
                 modifyDate: start
             )
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.touch("dir/broken.txt", modifyDate: end)
+            try await sandbox.touch("dir/broken.txt", modifyDate: end)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1564,17 +1606,17 @@ struct SessionTests {
         }
 
         @Test func reconcileSymlinkRecreated() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/old.txt", modifyDate: start)
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: start)
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
-            try sandbox.createSymlink(at: "dir/link.txt", target: "old.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/old.txt", modifyDate: start)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            try await sandbox.createSymlink(at: "dir/link.txt", target: "old.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let linkId = try await session.id(of: "dir/link.txt")
-            try sandbox.createSymlink(at: "dir/link.txt", target: "new.txt")
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createSymlink(at: "dir/link.txt", target: "new.txt")
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileAll()
 
             let (updates, deletedIds) = changes.split()
@@ -1584,13 +1626,13 @@ struct SessionTests {
         }
 
         @Test func reconcileInvalidatesCachedFileContent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "dir/item.txt",
                 contents: "old",
                 modifyDate: start
             )
-            try sandbox.createFile(at: "other/file.txt", modifyDate: start)
+            try await sandbox.createFile(at: "other/file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.id(of: "dir/item.txt")
@@ -1601,12 +1643,12 @@ struct SessionTests {
             )
             #expect(try String(contentsOf: warmUrl, encoding: .utf8) == "old")
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "dir/item.txt",
                 contents: "new",
                 modifyDate: end
             )
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.touch("dir", modifyDate: start)
             _ = try await session.reconcileAll()
 
             let (freshUrl, _) = try await session.stream(
@@ -1623,8 +1665,8 @@ struct SessionTests {
         let end: Date = Date(timeIntervalSince1970: 1_760_000_000)
 
         @Test func pollWithNoChangesAccumulatesEmpty() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             try await session.pollAll()
@@ -1634,14 +1676,14 @@ struct SessionTests {
         }
 
         @Test func pollLogsEachChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
-            try sandbox.createFile(at: "old.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
+            try await sandbox.createFile(at: "old.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.removeItem(at: "old.txt")
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.removeItem(at: "old.txt")
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let events = await sandbox.syncEvents(count: 3)
@@ -1656,12 +1698,12 @@ struct SessionTests {
         }
 
         @Test func pollSurfacesCreatedFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let (_, changes) = await session.changes(since: 0)
@@ -1672,8 +1714,8 @@ struct SessionTests {
         }
 
         @Test func changesIsEmptyBeforeAnyPoll() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt")
             let session = try await sandbox.getSession()
 
             let (_, changes) = await session.changes(since: 0)
@@ -1681,16 +1723,16 @@ struct SessionTests {
         }
 
         @Test func changesAccumulatesAcrossMultiplePolls() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/first.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/first.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
-            try sandbox.createFile(at: "dir/second.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/second.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let (_, changes) = await session.changes(since: 0)
@@ -1700,17 +1742,17 @@ struct SessionTests {
         }
 
         @Test func changesFiltersByAnchor() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/first.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/first.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
             let firstAnchor = await session.anchor
 
-            try sandbox.createFile(at: "dir/second.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/second.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let (_, changes) = await session.changes(since: firstAnchor)
@@ -1720,32 +1762,32 @@ struct SessionTests {
         }
 
         @Test func currentAnchorStartsAtZero() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             #expect(await session.anchor == 0)
         }
 
         @Test func currentAnchorAdvancesOnPoll() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/first.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/first.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
             let firstAnchor = await session.anchor
             #expect(firstAnchor > 0)
 
-            try sandbox.createFile(at: "dir/second.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/second.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
             #expect(await session.anchor > firstAnchor)
         }
 
         @Test func currentAnchorDoesNotAdvanceWithoutChanges() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             try await session.pollAll()
@@ -1756,16 +1798,16 @@ struct SessionTests {
         }
 
         @Test func changesReturnsCurrentAnchor() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/first.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/first.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
-            try sandbox.createFile(at: "dir/second.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/second.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let (anchor, _) = await session.changes(since: 0)
@@ -1773,17 +1815,17 @@ struct SessionTests {
         }
 
         @Test func changesTruncatesAcknowledgedButKeepsUnread() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/first.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/first.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
             let firstAnchor = await session.anchor
 
-            try sandbox.createFile(at: "dir/second.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/second.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             // Acknowledging through firstAnchor drops the first batch but keeps
@@ -1803,12 +1845,12 @@ struct SessionTests {
         @Test func reconcileWatchedWithNothingWatchedReturnsEmpty()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
@@ -1817,14 +1859,14 @@ struct SessionTests {
         @Test func reconcileWatchedSurfacesChangeInWatchedFolder()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
 
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -1836,15 +1878,15 @@ struct SessionTests {
         @Test func reconcileWatchedSurfacesDeletionInWatchedFolder()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/item.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/item.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
 
             let fileId = try await session.id(of: "dir/item.txt")
-            try sandbox.removeItem(at: "dir/item.txt")
+            try await sandbox.removeItem(at: "dir/item.txt")
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -1855,16 +1897,16 @@ struct SessionTests {
         @Test func reconcileWatchedIgnoresChangesInUnwatchedFolder()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "watched", modifyDate: start)
-            try sandbox.createFolder(at: "other", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "watched", modifyDate: start)
+            try await sandbox.createFolder(at: "other", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let watchedId = try await session.child(name: "watched")
             await session.setWatched([watchedId])
 
-            try sandbox.createFile(at: "other/new.txt", modifyDate: end)
-            try sandbox.touch("other", modifyDate: start)
+            try await sandbox.createFile(at: "other/new.txt", modifyDate: end)
+            try await sandbox.touch("other", modifyDate: start)
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
@@ -1873,41 +1915,41 @@ struct SessionTests {
         @Test func reconcileWatchedDoesNotRecurseIntoSubfolder()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir/subdir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir/subdir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
 
-            try sandbox.createFile(at: "dir/subdir/deep.txt", modifyDate: end)
+            try await sandbox.createFile(at: "dir/subdir/deep.txt", modifyDate: end)
             // Reset the subfolder's mtime so the only detectable change lives
             // one level below the watched folder.
-            try sandbox.touch("dir/subdir", modifyDate: start)
+            try await sandbox.touch("dir/subdir", modifyDate: start)
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
         }
 
         @Test func reconcileWatchedStopsAfterUnwatch() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
             await session.setWatched([])
 
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
         }
 
         @Test func reconcileWatchedFollowsLatestWatchedSet() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "old", modifyDate: start)
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "old", modifyDate: start)
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let oldId = try await session.child(name: "old")
@@ -1915,8 +1957,8 @@ struct SessionTests {
             await session.setWatched([oldId])
             await session.setWatched([dirId])
 
-            try sandbox.createFile(at: "old/new.txt", modifyDate: end)
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.createFile(at: "old/new.txt", modifyDate: end)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
             let changes = try await session.reconcileWatched()
 
             let (updates, _) = changes.split()
@@ -1926,8 +1968,8 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedIgnoresTrashContainer() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: ".sshadow/trash/file.txt",
                 modifyDate: start
             )
@@ -1935,7 +1977,7 @@ struct SessionTests {
 
             await session.setWatched([.trashContainer])
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadow/trash/new.txt",
                 modifyDate: end
             )
@@ -1947,9 +1989,9 @@ struct SessionTests {
         @Test func reconcileWatchedSurvivesVanishedWatchedFolder()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "gone", modifyDate: start)
-            try sandbox.createFolder(at: "live", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "gone", modifyDate: start)
+            try await sandbox.createFolder(at: "live", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let goneId = try await session.child(name: "gone")
@@ -1959,8 +2001,8 @@ struct SessionTests {
             // "gone" disappears remotely while still watched, and a change
             // lands in "live". One dead watched folder must not starve the
             // others.
-            try sandbox.removeItem(at: "gone")
-            try sandbox.createFile(at: "live/new.txt", modifyDate: end)
+            try await sandbox.removeItem(at: "gone")
+            try await sandbox.createFile(at: "live/new.txt", modifyDate: end)
 
             let changes = try await session.reconcileWatched()
 
@@ -1978,8 +2020,8 @@ struct SessionTests {
         @Test func reconcileWatchedFileWithNoChangeReturnsEmpty()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(name: "file.txt")
@@ -1991,8 +2033,8 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedFileSurfacesContentChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "file.txt",
                 contents: "old",
                 modifyDate: start
@@ -2003,7 +2045,7 @@ struct SessionTests {
             await session.setWatched([fileId])
 
             let updated = "updated"
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "file.txt",
                 contents: updated,
                 modifyDate: end
@@ -2020,29 +2062,29 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedPackageIgnoresContents() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let packageId = try await session.child(name: "Doc.rtfd")
             await session.setWatched([packageId])
 
-            try sandbox.createFile(at: "Doc.rtfd/new.rtf", modifyDate: end)
-            try sandbox.touch("Doc.rtfd", modifyDate: start)
+            try await sandbox.createFile(at: "Doc.rtfd/new.rtf", modifyDate: end)
+            try await sandbox.touch("Doc.rtfd", modifyDate: start)
             let changes = try await session.reconcileWatched()
 
             #expect(changes == [])
         }
 
         @Test func reconcileWatchedPackageSurfacesOwnChange() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Doc.rtfd/TXT.rtf", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let packageId = try await session.child(name: "Doc.rtfd")
             await session.setWatched([packageId])
 
-            try sandbox.touch("Doc.rtfd", modifyDate: end)
+            try await sandbox.touch("Doc.rtfd", modifyDate: end)
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -2055,14 +2097,14 @@ struct SessionTests {
         @Test func reconcileWatchedFileSurfacesPermissionChange()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(name: "file.txt")
             await session.setWatched([fileId])
 
-            try sandbox.touch("file.txt", permissions: 0o444)
+            try await sandbox.touch("file.txt", permissions: 0o444)
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -2073,14 +2115,14 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedFileSurfacesDeletion() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(name: "file.txt")
             await session.setWatched([fileId])
 
-            try sandbox.removeItem(at: "file.txt")
+            try await sandbox.removeItem(at: "file.txt")
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -2091,14 +2133,14 @@ struct SessionTests {
         @Test func reconcileWatchedFileStopsWatchingAfterDeletion()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let fileId = try await session.child(name: "file.txt")
             await session.setWatched([fileId])
 
-            try sandbox.removeItem(at: "file.txt")
+            try await sandbox.removeItem(at: "file.txt")
             _ = try await session.reconcileWatched()
 
             // The vanished file was dropped from the watch set, so a second
@@ -2108,16 +2150,16 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedSymlinkSurfacesRetarget() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "old.txt", modifyDate: start)
-            try sandbox.createFile(at: "new.txt", modifyDate: start)
-            try sandbox.createSymlink(at: "link.txt", target: "old.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "old.txt", modifyDate: start)
+            try await sandbox.createFile(at: "new.txt", modifyDate: start)
+            try await sandbox.createSymlink(at: "link.txt", target: "old.txt")
             let session = try await sandbox.getSession()
 
             let linkId = try await session.id(of: "link.txt")
             await session.setWatched([linkId])
 
-            try sandbox.createSymlink(at: "link.txt", target: "new.txt")
+            try await sandbox.createSymlink(at: "link.txt", target: "new.txt")
             let changes = try await session.reconcileWatched()
 
             let (updates, deletedIds) = changes.split()
@@ -2128,8 +2170,8 @@ struct SessionTests {
         }
 
         @Test func reconcileWatchedFileInvalidatesCachedContent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "file.txt",
                 contents: "old",
                 modifyDate: start
@@ -2146,7 +2188,7 @@ struct SessionTests {
             )
             #expect(try String(contentsOf: warmUrl, encoding: .utf8) == "old")
 
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "file.txt",
                 contents: "new",
                 modifyDate: end
@@ -2167,16 +2209,16 @@ struct SessionTests {
         let end: Date = Date(timeIntervalSince1970: 1_760_000_000)
 
         @Test func pollsLogNothingWhenNothingChanged() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
 
             try await session.pollWatched()
             try await session.pollAll()
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
-            try sandbox.touch("dir", modifyDate: start)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.touch("dir", modifyDate: start)
             try await session.pollAll()
 
             let events = await sandbox.syncEvents(count: 2)
@@ -2189,8 +2231,8 @@ struct SessionTests {
         }
 
         @Test func pollWatchedWithNoChangesAccumulatesEmpty() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
@@ -2204,14 +2246,14 @@ struct SessionTests {
         }
 
         @Test func pollWatchedSurfacesChangeAndAdvancesAnchor() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
             await session.setWatched([dirId])
 
-            try sandbox.createFile(at: "dir/new.txt", modifyDate: end)
+            try await sandbox.createFile(at: "dir/new.txt", modifyDate: end)
             try await session.pollWatched()
 
             let (_, changes) = await session.changes(since: 0)
@@ -2224,16 +2266,16 @@ struct SessionTests {
         @Test func pollWatchedIgnoresUnwatchedFolderLeavesAnchor()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "watched", modifyDate: start)
-            try sandbox.createFolder(at: "other", modifyDate: start)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "watched", modifyDate: start)
+            try await sandbox.createFolder(at: "other", modifyDate: start)
             let session = try await sandbox.getSession()
 
             let watchedId = try await session.child(name: "watched")
             await session.setWatched([watchedId])
 
-            try sandbox.createFile(at: "other/new.txt", modifyDate: end)
-            try sandbox.touch("other", modifyDate: start)
+            try await sandbox.createFile(at: "other/new.txt", modifyDate: end)
+            try await sandbox.touch("other", modifyDate: start)
             try await session.pollWatched()
 
             let (_, changes) = await session.changes(since: 0)
@@ -2244,8 +2286,8 @@ struct SessionTests {
 
     struct SetAttributesTests {
         @Test func settingModifyTimeKeepsContentVersion() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.txt", contents: "a")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.txt", contents: "a")
             let session = try await sandbox.getSession()
             let aId = try await session.child(name: "a.txt")
             let before = try await session.item(for: aId)
@@ -2266,8 +2308,8 @@ struct SessionTests {
         }
 
         @Test func setFlagsSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "perms.txt", permissions: 0o400)
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "perms.txt", permissions: 0o400)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "perms.txt")
@@ -2277,14 +2319,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(try sandbox.permissions(of: "perms.txt") == 0o644)
+            #expect(try await sandbox.permissions(of: "perms.txt") == 0o644)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func setModifyTimeSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "modify-time.txt", contents: "test")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "modify-time.txt", contents: "test")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "modify-time.txt")
@@ -2295,14 +2337,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(try sandbox.modifyDate(of: "modify-time.txt") == date)
+            #expect(try await sandbox.modifyDate(of: "modify-time.txt") == date)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func setAccessTimeSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "access-time.txt", contents: "test")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "access-time.txt", contents: "test")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "access-time.txt")
@@ -2313,18 +2355,18 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(try sandbox.accessDate(of: "access-time.txt") == date)
+            #expect(try await sandbox.accessDate(of: "access-time.txt") == date)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func setAttributesForMissingFileThrows() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "missing.txt", contents: "Hello!")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "missing.txt", contents: "Hello!")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "missing.txt")
-            try sandbox.removeItem(at: "missing.txt")
+            try await sandbox.removeItem(at: "missing.txt")
 
             await #expect(throws: CoreError.itemNotFound(itemId.rawValue)) {
                 try await session.setAttributes(
@@ -2336,16 +2378,15 @@ struct SessionTests {
         }
 
         @Test func setAttributesWhenPermissionDeniedThrows() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "locked")
-            try sandbox.createFile(at: "locked/file.txt", contents: "Hello!")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "locked")
+            try await sandbox.createFile(at: "locked/file.txt", contents: "Hello!")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "locked")
             let itemId = try await session.child(of: folderId, name: "file.txt")
 
-            try sandbox.touch("locked", permissions: 0o000)
-            defer { try? sandbox.touch("locked", permissions: 0o755) }
+            try await sandbox.touch("locked", permissions: 0o000)
 
             await #expect(throws: CoreError.permissionDenied) {
                 try await session.setAttributes(
@@ -2357,8 +2398,8 @@ struct SessionTests {
         }
 
         @Test func setAttributesWhenConnectionLostThrows() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "unreachable.txt", contents: "Hello!")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "unreachable.txt", contents: "Hello!")
 
             try await confirmation("connection lost handler fires") { fired in
                 let (session, ssh) = try await sandbox.makeSession(
@@ -2383,7 +2424,7 @@ struct SessionTests {
         @Test func createDirectoryWithPackageNameRecordsPackage()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let item = try await session.createDirectory(
@@ -2398,7 +2439,7 @@ struct SessionTests {
         }
 
         @Test func createDirectorySucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let item = try await session.createDirectory(
@@ -2410,7 +2451,7 @@ struct SessionTests {
             #expect(item.name == "new-dir")
             #expect(item.kind == .folder)
             #expect(item.size == nil)
-            #expect(try sandbox.permissions(of: "new-dir") == 0o755)
+            #expect(try await sandbox.permissions(of: "new-dir") == 0o755)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
@@ -2418,9 +2459,9 @@ struct SessionTests {
         @Test func createDirectoryInMissingTrashCreatesTrashFolder()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
-            #expect(!sandbox.exists(at: ".sshadow/trash"))
+            #expect(try await !sandbox.exists(at: ".sshadow/trash"))
 
             let item = try await session.createDirectory(
                 "build",
@@ -2428,7 +2469,7 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(sandbox.exists(at: ".sshadow/trash/build"))
+            #expect(try await sandbox.exists(at: ".sshadow/trash/build"))
             let trashed = try await session.child(
                 of: .trashContainer,
                 name: "build"
@@ -2439,7 +2480,7 @@ struct SessionTests {
         @Test func reconcileFindsRemoteAdditionsInCreatedDirectory()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
             _ = try await session.createDirectory(
                 "x",
@@ -2447,14 +2488,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            try sandbox.createFile(at: "x/child.txt", contents: "c")
+            try await sandbox.createFile(at: "x/child.txt", contents: "c")
             let (updates, _) = try await session.reconcileAll().split()
 
             #expect(updates.map(\.name).contains("child.txt"))
         }
 
         @Test func createDirectoryInsertsRowMatchingItemId() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let item = try await session.createDirectory(
@@ -2473,7 +2514,7 @@ struct SessionTests {
 
     struct CreateSymlinkTests {
         @Test func createSymlinkSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let item = try await session.createSymlink(
@@ -2492,9 +2533,9 @@ struct SessionTests {
         @Test func createSymlinkInMissingTrashCreatesTrashFolder()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
-            #expect(!sandbox.exists(at: ".sshadow/trash"))
+            #expect(try await !sandbox.exists(at: ".sshadow/trash"))
 
             let item = try await session.createSymlink(
                 "link",
@@ -2504,7 +2545,7 @@ struct SessionTests {
             )
 
             #expect(
-                try sandbox.target(of: ".sshadow/trash/link") == "/etc/hosts"
+                try await sandbox.target(of: ".sshadow/trash/link") == "/etc/hosts"
             )
             let trashed = try await session.child(
                 of: .trashContainer,
@@ -2514,7 +2555,7 @@ struct SessionTests {
         }
 
         @Test func createSymlinkInsertsRowMatchingItemId() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             let item = try await session.createSymlink(
@@ -2534,8 +2575,8 @@ struct SessionTests {
 
     struct MoveTests {
         @Test func moveRenamingFolderToPackageChangesKind() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Notes/TXT.rtf", contents: "rtf")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Notes/TXT.rtf", contents: "rtf")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Notes")
@@ -2557,8 +2598,8 @@ struct SessionTests {
         }
 
         @Test func moveRenamingPackageToFolderChangesKind() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "Doc.rtfd/TXT.rtf", contents: "rtf")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "Doc.rtfd/TXT.rtf", contents: "rtf")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Doc.rtfd")
@@ -2577,8 +2618,8 @@ struct SessionTests {
         }
 
         @Test func moveRenamesFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "original.txt", contents: "hello")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "original.txt", contents: "hello")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "original.txt")
@@ -2592,15 +2633,15 @@ struct SessionTests {
 
             let newId = try await session.child(name: "renamed.txt")
             #expect(itemId == newId)
-            #expect(sandbox.exists(at: "renamed.txt"))
+            #expect(try await sandbox.exists(at: "renamed.txt"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func moveRefreshesOldParent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "src/a.txt")
-            try sandbox.touch(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "src/a.txt")
+            try await sandbox.touch(
                 "src",
                 modifyDate: Date(timeIntervalSince1970: 1_000_000)
             )
@@ -2621,9 +2662,9 @@ struct SessionTests {
         }
 
         @Test func concurrentMovesOfFolderAndItsContentsSucceed() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "docs/nested/deep.txt", contents: "deep")
-            try sandbox.createFile(at: "broken.txt", contents: "b")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "docs/nested/deep.txt", contents: "deep")
+            try await sandbox.createFile(at: "broken.txt", contents: "b")
             let session = try await sandbox.getSession()
             let docsId = try await session.child(name: "docs")
             _ = try await session.list(for: docsId)
@@ -2650,16 +2691,16 @@ struct SessionTests {
             )
             _ = try await (docs, nested, broken)
 
-            #expect(try sandbox.contents(of: "nested/deep.txt") == "deep")
-            #expect(try sandbox.contents(of: "documents/broken.txt") == "b")
-            #expect(!sandbox.exists(at: "documents/nested"))
+            #expect(try await sandbox.contents(of: "nested/deep.txt") == "deep")
+            #expect(try await sandbox.contents(of: "documents/broken.txt") == "b")
+            #expect(try await !sandbox.exists(at: "documents/nested"))
             #expect(try await session.reconcileAll() == [])
         }
 
         @Test func moveToNewParent() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", contents: "hello")
-            try sandbox.createFolder(at: "dest")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", contents: "hello")
+            try await sandbox.createFolder(at: "dest")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "file.txt")
@@ -2674,15 +2715,15 @@ struct SessionTests {
 
             let movedId = try await session.child(of: destId, name: "file.txt")
             #expect(itemId == movedId)
-            #expect(sandbox.exists(at: "dest/file.txt"))
+            #expect(try await sandbox.exists(at: "dest/file.txt"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func moveToNewParentAndRename() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "old.txt", contents: "hello")
-            try sandbox.createFolder(at: "dest")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "old.txt", contents: "hello")
+            try await sandbox.createFolder(at: "dest")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "old.txt")
@@ -2705,10 +2746,10 @@ struct SessionTests {
         }
 
         @Test func moveToMissingTrashCreatesTrashFolder() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt", contents: "hello")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt", contents: "hello")
             let session = try await sandbox.getSession()
-            #expect(!sandbox.exists(at: ".sshadow/trash"))
+            #expect(try await !sandbox.exists(at: ".sshadow/trash"))
 
             let itemId = try await session.child(name: "file.txt")
             try await session.move(
@@ -2718,8 +2759,8 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "file.txt"))
-            #expect(sandbox.exists(at: ".sshadow/trash/file.txt"))
+            #expect(try await !sandbox.exists(at: "file.txt"))
+            #expect(try await sandbox.exists(at: ".sshadow/trash/file.txt"))
             let trashed = try await session.child(
                 of: .trashContainer,
                 name: "file.txt"
@@ -2730,8 +2771,8 @@ struct SessionTests {
 
     struct RemoveFileTests {
         @Test func removeFileSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "delete.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "delete.txt")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "delete.txt")
@@ -2741,14 +2782,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "delete.txt"))
+            #expect(try await !sandbox.exists(at: "delete.txt"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func removeFileFromFolderSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "folder/delete.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "folder/delete.txt")
             let session = try await sandbox.getSession()
 
             let folderId = try await session.child(name: "folder")
@@ -2762,14 +2803,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "folder/delete.txt"))
+            #expect(try await !sandbox.exists(at: "folder/delete.txt"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func removeFileMissingThrows() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "missing.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "missing.txt")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "missing.txt")
@@ -2794,8 +2835,8 @@ struct SessionTests {
 
     struct RemoveDirectoryTests {
         @Test func removeDirectorySucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "delete")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "delete")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "delete")
@@ -2805,14 +2846,14 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "delete"))
+            #expect(try await !sandbox.exists(at: "delete"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func removeDirectoryWithContentsSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "non-empty/child.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "non-empty/child.txt")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "non-empty")
@@ -2822,7 +2863,7 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "non-empty"))
+            #expect(try await !sandbox.exists(at: "non-empty"))
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
@@ -2830,8 +2871,8 @@ struct SessionTests {
 
     struct IgnoredItemTests {
         @Test func removingIgnoredFileKeepsRemoteCopy() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "b.txt", contents: "b")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "b.txt", contents: "b")
             let session = try await sandbox.getSession()
             let bId = try await session.child(name: "b.txt")
 
@@ -2843,14 +2884,14 @@ struct SessionTests {
                 snapshot: [folder("", text("b.txt\n"))]
             )
 
-            #expect(sandbox.exists(at: "b.txt"))
+            #expect(try await sandbox.exists(at: "b.txt"))
             await #expect(throws: CoreError.itemNotFound(bId.rawValue)) {
                 try await session.item(for: bId)
             }
         }
 
         @Test func uploadToIgnoredNameIsSkipped() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             try sandbox.createFile(at: "a.log", in: .group, contents: "a")
             let session = try await sandbox.getSession()
 
@@ -2865,12 +2906,12 @@ struct SessionTests {
                 )
             }
 
-            #expect(!sandbox.exists(at: "a.log"))
+            #expect(try await !sandbox.exists(at: "a.log"))
         }
 
         @Test func trashingIgnoredItemIsSkipped() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "b.txt", contents: "b")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "b.txt", contents: "b")
             let session = try await sandbox.getSession()
             let bId = try await session.child(name: "b.txt")
 
@@ -2883,11 +2924,11 @@ struct SessionTests {
                 )
             }
 
-            #expect(sandbox.exists(at: "b.txt"))
+            #expect(try await sandbox.exists(at: "b.txt"))
         }
 
         @Test func changedRulesCallHandler() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let files = [folder("", text("build/\n"))]
 
             try await confirmation { called in
@@ -2907,8 +2948,8 @@ struct SessionTests {
         }
 
         @Test func removingIgnoreFileUnignoresItsItems() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "build/\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "build/\n")
 
             try await confirmation { called in
                 let session = try await sandbox.getSession(
@@ -2937,12 +2978,12 @@ struct SessionTests {
                 )
             }
 
-            #expect(sandbox.exists(at: "build"))
-            #expect(!sandbox.exists(at: ".sshadowignore"))
+            #expect(try await sandbox.exists(at: "build"))
+            #expect(try await !sandbox.exists(at: ".sshadowignore"))
         }
 
         @Test func matchingNameIsIgnored() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             await #expect(throws: CoreError.ignored) {
@@ -2953,11 +2994,11 @@ struct SessionTests {
                 )
             }
 
-            #expect(!sandbox.exists(at: "build"))
+            #expect(try await !sandbox.exists(at: "build"))
         }
 
         @Test func otherNameIsNotIgnored() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             _ = try await session.createSymlink(
@@ -2967,12 +3008,12 @@ struct SessionTests {
                 snapshot: [folder("", text("build/\n"))]
             )
 
-            #expect(sandbox.exists(at: "build"))
+            #expect(try await sandbox.exists(at: "build"))
         }
 
         @Test func nestedRulesOverrideParentRules() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "src")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "src")
             let session = try await sandbox.getSession()
             let srcId = try await session.child(name: "src")
             let files = [
@@ -2995,13 +3036,13 @@ struct SessionTests {
                 )
             }
 
-            #expect(sandbox.exists(at: "src/keep.log"))
-            #expect(!sandbox.exists(at: "src/other.log"))
+            #expect(try await sandbox.exists(at: "src/keep.log"))
+            #expect(try await !sandbox.exists(at: "src/other.log"))
         }
 
         @Test func remoteIgnoreFileIsReadFromServer() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "src/.sshadowignore", contents: "*.o\n")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "src/.sshadowignore", contents: "*.o\n")
             let session = try await sandbox.getSession()
             let srcId = try await session.child(name: "src")
 
@@ -3014,11 +3055,11 @@ struct SessionTests {
                 )
             }
 
-            #expect(!sandbox.exists(at: "src/out.o"))
+            #expect(try await !sandbox.exists(at: "src/out.o"))
         }
 
         @Test func missingRemoteIgnoreFileHasNoRules() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             _ = try await session.createSymlink(
@@ -3028,11 +3069,11 @@ struct SessionTests {
                 snapshot: [folder("", unresolved())]
             )
 
-            #expect(sandbox.exists(at: "out.o"))
+            #expect(try await sandbox.exists(at: "out.o"))
         }
 
         @Test func onlyConfiguredFilenamesApply() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             _ = try await session.createDirectory(
@@ -3041,12 +3082,12 @@ struct SessionTests {
                 snapshot: [folder("", text("build/\n", named: ".gitignore"))]
             )
 
-            #expect(sandbox.exists(at: "build"))
+            #expect(try await sandbox.exists(at: "build"))
         }
 
         @Test func mismatchedDirectoriesAreNotIgnored() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "src")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "src")
             let session = try await sandbox.getSession()
             let srcId = try await session.child(name: "src")
 
@@ -3056,7 +3097,7 @@ struct SessionTests {
                 snapshot: [folder(""), folder("lib", text("build/\n"))]
             )
 
-            #expect(sandbox.exists(at: "src/build"))
+            #expect(try await sandbox.exists(at: "src/build"))
         }
     }
 
@@ -3064,7 +3105,7 @@ struct SessionTests {
         @Test func replacingFileWithSameSizeChangesContentVersion()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
             var items: [Item] = []
             for contents in ["version 1\n", "version 2\n"] {
@@ -3085,7 +3126,7 @@ struct SessionTests {
         }
 
         @Test func uploadPackageRecordsPackageKind() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             try sandbox.createFile(
                 at: "src.rtfd/TXT.rtf",
                 in: .group,
@@ -3109,11 +3150,11 @@ struct SessionTests {
         }
 
         @Test func uploadToMissingTrashCreatesTrashFolder() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             try sandbox.createFile(at: "a.txt", in: .group, contents: "a")
             let source = sandbox.url(for: "a.txt", in: .group)
             let session = try await sandbox.getSession()
-            #expect(!sandbox.exists(at: ".sshadow/trash"))
+            #expect(try await !sandbox.exists(at: ".sshadow/trash"))
 
             let item = try await session.upload(
                 "a.txt",
@@ -3124,7 +3165,7 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: ".sshadow/trash/a.txt") == "a")
+            #expect(try await sandbox.contents(of: ".sshadow/trash/a.txt") == "a")
             let trashed = try await session.child(
                 of: .trashContainer,
                 name: "a.txt"
@@ -3133,13 +3174,12 @@ struct SessionTests {
         }
 
         @Test func uploadSmallFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             let data = "Hello, World!\n"
             try data.write(to: uploadUrl, atomically: false, encoding: .utf8)
 
             let filename = "small-file.txt"
-            let url = sandbox.url(for: filename)
             let session = try await sandbox.getSession()
 
             let progress = Progress()
@@ -3155,23 +3195,21 @@ struct SessionTests {
 
             #expect(item.name == filename)
             #expect(item.size == UInt64(data.utf8.count))
-            #expect(FileManager.default.fileExists(at: url))
-            #expect(try String(contentsOf: url, encoding: .utf8) == data)
+            #expect(try await sandbox.contents(of: filename) == data)
             #expect(progress.isFinished)
-            #expect(try sandbox.permissions(of: filename) == 0o644)
+            #expect(try await sandbox.permissions(of: filename) == 0o644)
             #expect(currId == item.id)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func uploadLargeFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             let data = Data(count: 10_485_760)
             try data.write(to: uploadUrl)
 
             let filename = "large-file.txt"
-            let url = sandbox.url(for: filename)
             let session = try await sandbox.getSession()
 
             let progress = Progress()
@@ -3187,18 +3225,17 @@ struct SessionTests {
 
             #expect(item.name == filename)
             #expect(item.size == UInt64(data.count))
-            #expect(FileManager.default.fileExists(at: url))
-            #expect(try Data(contentsOf: url) == data)
+            #expect(try await sandbox.data(at: filename) == data)
             #expect(progress.isFinished)
-            #expect(try sandbox.permissions(of: filename) == 0o644)
+            #expect(try await sandbox.permissions(of: filename) == 0o644)
             #expect(currId == item.id)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func uploadFailureLeavesNoRow() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "collide-upload")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "collide-upload")
             let session = try await sandbox.getSession()
 
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
@@ -3221,7 +3258,7 @@ struct SessionTests {
         }
 
         @Test func uploadCancelledThrowsUserCancelled() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             let data = Data(count: 10_485_760)
             try data.write(to: uploadUrl)
@@ -3244,7 +3281,7 @@ struct SessionTests {
         }
 
         @Test func uploadCancelledMidwayRemovesPartialFile() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data(count: 256 << 20).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3263,16 +3300,12 @@ struct SessionTests {
                     progress: progress
                 )
             }
-            #expect(
-                !FileManager.default.fileExists(
-                    at: sandbox.url(for: "partial.dat")
-                )
-            )
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await !sandbox.exists(at: "partial.dat"))
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         @Test func closeDuringUploadLeavesNoPartialFile() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data(count: 256 << 20).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3295,18 +3328,14 @@ struct SessionTests {
             await #expect(throws: CoreError.serverUnreachable) {
                 _ = try await upload.value
             }
-            #expect(
-                !FileManager.default.fileExists(
-                    at: sandbox.url(for: "partial.dat")
-                )
-            )
+            #expect(try await !sandbox.exists(at: "partial.dat"))
         }
 
         @Test func uploadCancelledBeforeWritingKeepsExistingFile()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "existing.txt", contents: "original")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "existing.txt", contents: "original")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("replacement".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3326,13 +3355,12 @@ struct SessionTests {
                     progress: progress
                 )
             }
-            let url = sandbox.url(for: "existing.txt")
-            #expect(try String(contentsOf: url, encoding: .utf8) == "original")
+            #expect(try await sandbox.contents(of: "existing.txt") == "original")
         }
 
         @Test func uploadCancelledMidwayKeepsExistingFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "existing.dat", contents: "original")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "existing.dat", contents: "original")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data(count: 256 << 20).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3353,13 +3381,13 @@ struct SessionTests {
                     progress: progress
                 )
             }
-            #expect(try sandbox.contents(of: "existing.dat") == "original")
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.contents(of: "existing.dat") == "original")
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         @Test func closeDuringUploadKeepsExistingFile() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "existing.dat", contents: "original")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "existing.dat", contents: "original")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data(count: 256 << 20).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3384,14 +3412,14 @@ struct SessionTests {
             await #expect(throws: CoreError.serverUnreachable) {
                 _ = try await upload.value
             }
-            #expect(try sandbox.contents(of: "existing.dat") == "original")
+            #expect(try await sandbox.contents(of: "existing.dat") == "original")
         }
 
         @Test func uploadPackageCancelledMidwayKeepsExistingPackage()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(
                 at: "Doc.rtfd",
                 files: [.file(path: "text.rtf", contents: "old")]
             )
@@ -3421,16 +3449,16 @@ struct SessionTests {
                     progress: progress
                 )
             }
-            #expect(try sandbox.contents(of: "Doc.rtfd/text.rtf") == "old")
-            #expect(!sandbox.exists(at: "Doc.rtfd/big.dat"))
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.contents(of: "Doc.rtfd/text.rtf") == "old")
+            #expect(try await !sandbox.exists(at: "Doc.rtfd/big.dat"))
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         @Test func uploadOverExistingFileLeavesNoStagedUploads()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "existing.txt", contents: "original")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "existing.txt", contents: "original")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("replacement".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3448,8 +3476,8 @@ struct SessionTests {
             )
 
             #expect(item.id == itemId)
-            #expect(try sandbox.contents(of: "existing.txt") == "replacement")
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.contents(of: "existing.txt") == "replacement")
+            #expect(try await sandbox.stagedUploads() == [])
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
@@ -3457,14 +3485,13 @@ struct SessionTests {
         @Test func uploadIntoLockedFolderThrowsCannotSynchronize()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "locked/existing.txt",
                 contents: "original",
                 permissions: 0o666
             )
-            try sandbox.touch("locked", permissions: 0o555)
-            defer { try? sandbox.touch("locked", permissions: 0o755) }
+            try await sandbox.touch("locked", permissions: 0o555)
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("replacement".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3483,13 +3510,13 @@ struct SessionTests {
                 )
             }
             #expect(
-                try sandbox.contents(of: "locked/existing.txt") == "original"
+                try await sandbox.contents(of: "locked/existing.txt") == "original"
             )
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         @Test func uploadRecreatesDeletedUploadsFolder() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("contents".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3502,7 +3529,7 @@ struct SessionTests {
                 snapshot: nil,
                 progress: Progress()
             )
-            _ = try sandbox.removeItem(at: ".sshadow")
+            try await sandbox.removeItem(at: ".sshadow")
             _ = try await session.upload(
                 "second.txt",
                 to: .rootContainer,
@@ -3512,16 +3539,16 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "second.txt") == "contents")
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.contents(of: "second.txt") == "contents")
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         @Test func uploadWithoutUploadsFolderThrowsCannotSynchronize()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadow", contents: "not a folder")
-            try sandbox.createFile(at: "existing.txt", contents: "original")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadow", contents: "not a folder")
+            try await sandbox.createFile(at: "existing.txt", contents: "original")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("replacement".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3538,38 +3565,38 @@ struct SessionTests {
                     progress: Progress()
                 )
             }
-            #expect(try sandbox.contents(of: "existing.txt") == "original")
+            #expect(try await sandbox.contents(of: "existing.txt") == "original")
         }
 
         @Test func removeStaleUploadsKeepsRecentOnes() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let old = Date.now.addingTimeInterval(-2 * 24 * 60 * 60)
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadow/uploads/old-file",
                 modifyDate: old
             )
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadow/uploads/old-package/text.rtf",
                 modifyDate: old
             )
-            try sandbox.touch(".sshadow/uploads/old-package", modifyDate: old)
-            try sandbox.createFile(at: ".sshadow/uploads/recent-file")
+            try await sandbox.touch(".sshadow/uploads/old-package", modifyDate: old)
+            try await sandbox.createFile(at: ".sshadow/uploads/recent-file")
             let session = try await sandbox.getSession()
 
             await session.removeStaleUploads()
 
-            #expect(try sandbox.stagedUploads() == ["recent-file"])
+            #expect(try await sandbox.stagedUploads() == ["recent-file"])
         }
 
         @Test func removeStaleUploadsWithoutUploadsFolderSucceeds()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             await session.removeStaleUploads()
 
-            #expect(try sandbox.stagedUploads() == [])
+            #expect(try await sandbox.stagedUploads() == [])
         }
 
         private static let slowChunkSize = 1024
@@ -3589,12 +3616,11 @@ struct SessionTests {
         }
 
         @Test func uploadEmptyFileToFolderSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "folder")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "folder")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data().write(to: uploadUrl)
 
-            let url = sandbox.url(for: "folder/file.txt")
             let session = try await sandbox.getSession()
 
             let progress = Progress()
@@ -3611,17 +3637,16 @@ struct SessionTests {
 
             #expect(item.name == "file.txt")
             #expect(item.size == 0)
-            #expect(FileManager.default.fileExists(at: url))
-            #expect(try Data(contentsOf: url).isEmpty)
+            #expect(try await sandbox.data(at: "folder/file.txt").isEmpty)
             #expect(progress.isFinished)
-            #expect(try sandbox.permissions(of: "folder/file.txt") == 0o644)
+            #expect(try await sandbox.permissions(of: "folder/file.txt") == 0o644)
             #expect(currId == item.id)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
         }
 
         @Test func uploadPackageReproducesTree() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let source = try sandbox.createPackage(
                 at: "Source.rtfd",
                 in: .group,
@@ -3632,7 +3657,6 @@ struct SessionTests {
                     .link(path: "broken", target: "missing"),
                 ]
             )
-            let dest = sandbox.url(for: "Doc.rtfd")
             let session = try await sandbox.getSession()
 
             let progress = Progress()
@@ -3648,9 +3672,9 @@ struct SessionTests {
             #expect(item.name == "Doc.rtfd")
             #expect(item.kind == .package)
             #expect(try await session.child(name: "Doc.rtfd") == item.id)
-            #expect(try Manifest(from: dest) == Manifest(from: source))
-            #expect(try contents(of: dest) == contents(of: source))
-            #expect(try sandbox.target(of: "Doc.rtfd/link.rtf") == "TXT.rtf")
+            #expect(try await sandbox.manifest(of: "Doc.rtfd") == Manifest(from: source))
+            #expect(try await sandbox.packageContents(of: "Doc.rtfd") == contents(of: source))
+            #expect(try await sandbox.target(of: "Doc.rtfd/link.rtf") == "TXT.rtf")
             let totalSize = try Manifest(from: source).totalSize()
             #expect(progress.totalUnitCount == Int64(totalSize))
             #expect(progress.isFinished)
@@ -3659,7 +3683,7 @@ struct SessionTests {
         }
 
         @Test func uploadEmptyPackageSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let source = try sandbox.createPackage(
                 at: "Source.rtfd",
                 in: .group,
@@ -3678,10 +3702,9 @@ struct SessionTests {
             )
 
             #expect(item.kind == .package)
-            #expect(try sandbox.permissions(of: "Empty.rtfd") == 0o755)
+            #expect(try await sandbox.permissions(of: "Empty.rtfd") == 0o755)
             #expect(
-                try Manifest(from: sandbox.url(for: "Empty.rtfd")).entries
-                    .count == 1
+                try await sandbox.manifest(of: "Empty.rtfd").entries.count == 1
             )
             #expect(progress.isFinished)
         }
@@ -3689,19 +3712,15 @@ struct SessionTests {
         @Test func uploadPackageWithLockedFolderThrowsCannotSynchronize()
             async throws
         {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             try sandbox.createFile(
                 at: "Doc.rtfd/Locked/inside.txt",
                 in: .group,
                 contents: "locked"
             )
-            try sandbox.touch("Doc.rtfd/Locked", in: .group, permissions: 0o555)
+            try sandbox.setPermissions(0o555, of: "Doc.rtfd/Locked", in: .group)
             defer {
-                try? sandbox.touch(
-                    "Doc.rtfd/Locked",
-                    in: .group,
-                    permissions: 0o755
-                )
+                try? sandbox.setPermissions(0o755, of: "Doc.rtfd/Locked", in: .group)
             }
             let source = sandbox.url(for: "Doc.rtfd", in: .group)
             let session = try await sandbox.getSession()
@@ -3716,11 +3735,11 @@ struct SessionTests {
                     progress: Progress()
                 )
             }
-            #expect(!sandbox.exists(at: "Bundle.app"))
+            #expect(try await !sandbox.exists(at: "Bundle.app"))
         }
 
         @Test func uploadPackageCancelledThrowsUserCancelled() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let source = try sandbox.createPackage(at: "Doc.rtfd", in: .group)
             let session = try await sandbox.getSession()
 
@@ -3740,9 +3759,9 @@ struct SessionTests {
         }
 
         @Test func uploadPackageOverExistingReplacesContents() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
 
-            let dest = try sandbox.createPackage(
+            try await sandbox.createPackage(
                 at: "Doc.rtfd",
                 files: [
                     .file(path: "text.rtf", contents: "old"),
@@ -3776,8 +3795,8 @@ struct SessionTests {
 
             #expect(item.id == itemId)
             #expect(item.kind == .package)
-            #expect(try contents(of: dest) == contents(of: source))
-            #expect(!sandbox.exists(at: "Doc.rtfd/stale.png"))
+            #expect(try await sandbox.packageContents(of: "Doc.rtfd") == contents(of: source))
+            #expect(try await !sandbox.exists(at: "Doc.rtfd/stale.png"))
             #expect(progress.isFinished)
             let changes = try await session.reconcileAll()
             #expect(changes == [])
@@ -3790,8 +3809,8 @@ struct SessionTests {
         // is moved to the trash so it can be recovered.
 
         @Test func uploadOverFileMovesServerFileToTrash() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "notes.txt", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "notes.txt", contents: "server")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("mac".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3805,17 +3824,17 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "notes.txt") == "mac")
+            #expect(try await sandbox.contents(of: "notes.txt") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/notes.txt") == "server"
+                try await sandbox.contents(of: ".sshadow/trash/notes.txt") == "server"
             )
         }
 
         @Test func uploadPackageOverPackageMovesServerPackageToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(
                 at: "Doc.rtfd",
                 files: [.file(path: "text.rtf", contents: "server")]
             )
@@ -3835,16 +3854,16 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "Doc.rtfd/text.rtf") == "mac")
+            #expect(try await sandbox.contents(of: "Doc.rtfd/text.rtf") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/Doc.rtfd/text.rtf")
+                try await sandbox.contents(of: ".sshadow/trash/Doc.rtfd/text.rtf")
                     == "server"
             )
         }
 
         @Test func uploadOverFolderMovesServerFolderToTrash() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "build/out.o", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "build/out.o", contents: "server")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("mac".utf8).write(to: uploadUrl)
             let session = try await sandbox.getSession()
@@ -3858,9 +3877,9 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "build") == "mac")
+            #expect(try await sandbox.contents(of: "build") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/build/out.o")
+                try await sandbox.contents(of: ".sshadow/trash/build/out.o")
                     == "server"
             )
         }
@@ -3868,8 +3887,8 @@ struct SessionTests {
         @Test func createDirectoryOverFolderMovesServerFolderToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "build/out.o", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "build/out.o", contents: "server")
             let session = try await sandbox.getSession()
 
             let item = try await session.createDirectory(
@@ -3879,9 +3898,9 @@ struct SessionTests {
             )
 
             #expect(try await session.list(for: item.id) == [])
-            #expect(!sandbox.exists(at: "build/out.o"))
+            #expect(try await !sandbox.exists(at: "build/out.o"))
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/build/out.o")
+                try await sandbox.contents(of: ".sshadow/trash/build/out.o")
                     == "server"
             )
         }
@@ -3889,8 +3908,8 @@ struct SessionTests {
         @Test func createDirectoryOverFileMovesServerFileToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "build", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "build", contents: "server")
             let session = try await sandbox.getSession()
 
             let item = try await session.createDirectory(
@@ -3901,13 +3920,13 @@ struct SessionTests {
 
             #expect(item.kind == .folder)
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/build") == "server"
+                try await sandbox.contents(of: ".sshadow/trash/build") == "server"
             )
         }
 
         @Test func createSymlinkOverFileMovesServerFileToTrash() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "link", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "link", contents: "server")
             let session = try await sandbox.getSession()
 
             _ = try await session.createSymlink(
@@ -3917,18 +3936,18 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(try sandbox.target(of: "link") == "/dev/null")
+            #expect(try await sandbox.target(of: "link") == "/dev/null")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/link") == "server"
+                try await sandbox.contents(of: ".sshadow/trash/link") == "server"
             )
         }
 
         @Test func moveOntoServerItemMovesServerItemToTrash() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "draft.txt", contents: "mac")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "draft.txt", contents: "mac")
             let session = try await sandbox.getSession()
             let draftId = try await session.child(name: "draft.txt")
-            try sandbox.createFile(at: "final.txt", contents: "server")
+            try await sandbox.createFile(at: "final.txt", contents: "server")
 
             let item = try await session.move(
                 draftId,
@@ -3938,19 +3957,19 @@ struct SessionTests {
             )
 
             #expect(item.id == draftId)
-            #expect(try sandbox.contents(of: "final.txt") == "mac")
+            #expect(try await sandbox.contents(of: "final.txt") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/final.txt")
+                try await sandbox.contents(of: ".sshadow/trash/final.txt")
                     == "server"
             )
         }
 
         @Test func moveToTrashLeavesSameNameInTrashAlone() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "notes.txt", contents: "mac")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "notes.txt", contents: "mac")
             let session = try await sandbox.getSession()
             let notesId = try await session.child(name: "notes.txt")
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: ".sshadow/trash/other.txt",
                 contents: "trashed"
             )
@@ -3963,20 +3982,20 @@ struct SessionTests {
             )
 
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/notes.txt") == "mac"
+                try await sandbox.contents(of: ".sshadow/trash/notes.txt") == "mac"
             )
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/other.txt")
+                try await sandbox.contents(of: ".sshadow/trash/other.txt")
                     == "trashed"
             )
         }
 
         @Test func repeatedConflictsKeepEveryServerCopyInTrash() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
 
             for version in ["first", "second", "third"] {
-                try sandbox.createFile(at: "notes.txt", contents: version)
+                try await sandbox.createFile(at: "notes.txt", contents: version)
                 let uploadUrl = sandbox.url(
                     for: UUID().uuidString,
                     in: .group
@@ -3992,17 +4011,16 @@ struct SessionTests {
                 )
             }
 
-            let trash = sandbox.url(for: ".sshadow/trash")
-            let trashed = try FileManager.default.contentsOfDirectory(
-                at: trash,
-                includingPropertiesForKeys: nil
-            )
-            let contents = try trashed.map {
-                try String(contentsOf: $0, encoding: .utf8)
+            let trashed = try await sandbox.names(in: ".sshadow/trash")
+            var contents: [String] = []
+            for name in trashed {
+                try await contents.append(
+                    sandbox.contents(of: ".sshadow/trash/\(name)")
+                )
             }
             #expect(Set(contents) == ["first", "second", "third"])
             #expect(
-                trashed.allSatisfy { $0.pathExtension == "txt" }
+                trashed.allSatisfy { $0.hasSuffix(".txt") }
             )
         }
 
@@ -4012,8 +4030,8 @@ struct SessionTests {
         @Test func editAfterUnseenServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "notes.txt",
                 contents: "first",
                 modifyDate: Date(timeIntervalSince1970: 1_000)
@@ -4021,7 +4039,7 @@ struct SessionTests {
             let session = try await sandbox.getSession()
             let notesId = try await session.child(name: "notes.txt")
             let baseRevision = try await session.item(for: notesId).revision
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "notes.txt",
                 contents: "SERVER",
                 modifyDate: Date(timeIntervalSince1970: 2_000)
@@ -4040,9 +4058,9 @@ struct SessionTests {
             )
 
             #expect(item.id == notesId)
-            #expect(try sandbox.contents(of: "notes.txt") == "mac")
+            #expect(try await sandbox.contents(of: "notes.txt") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/notes.txt") == "SERVER"
+                try await sandbox.contents(of: ".sshadow/trash/notes.txt") == "SERVER"
             )
             let trashedId = try await session.child(
                 of: .trashContainer,
@@ -4057,12 +4075,12 @@ struct SessionTests {
         @Test func editAfterSeenServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "notes.txt", contents: "first")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "notes.txt", contents: "first")
             let session = try await sandbox.getSession()
             let notesId = try await session.child(name: "notes.txt")
             let baseRevision = try await session.item(for: notesId).revision
-            try sandbox.createFile(at: "notes.txt", contents: "server edit")
+            try await sandbox.createFile(at: "notes.txt", contents: "server edit")
             _ = try await session.reconcileAll()
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("mac".utf8).write(to: uploadUrl)
@@ -4076,16 +4094,16 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "notes.txt") == "mac")
+            #expect(try await sandbox.contents(of: "notes.txt") == "mac")
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/notes.txt")
+                try await sandbox.contents(of: ".sshadow/trash/notes.txt")
                     == "server edit"
             )
         }
 
         @Test func editOfUnchangedServerCopyReplacesIt() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "notes.txt", contents: "first")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "notes.txt", contents: "first")
             let session = try await sandbox.getSession()
             let notesId = try await session.child(name: "notes.txt")
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
@@ -4100,15 +4118,15 @@ struct SessionTests {
                 progress: Progress()
             )
 
-            #expect(try sandbox.contents(of: "notes.txt") == "mac")
-            #expect(!sandbox.exists(at: ".sshadow/trash"))
+            #expect(try await sandbox.contents(of: "notes.txt") == "mac")
+            #expect(try await !sandbox.exists(at: ".sshadow/trash"))
         }
 
         @Test func deleteAfterServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(
                 at: "notes.txt",
                 contents: "first",
                 modifyDate: Date(timeIntervalSince1970: 1_000)
@@ -4116,7 +4134,7 @@ struct SessionTests {
             let session = try await sandbox.getSession()
             let notesId = try await session.child(name: "notes.txt")
             let baseRevision = try await session.item(for: notesId).revision
-            try sandbox.createFile(at: "notes.txt", contents: "server edit")
+            try await sandbox.createFile(at: "notes.txt", contents: "server edit")
 
             try await session.removeFile(
                 for: notesId,
@@ -4124,9 +4142,9 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "notes.txt"))
+            #expect(try await !sandbox.exists(at: "notes.txt"))
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/notes.txt")
+                try await sandbox.contents(of: ".sshadow/trash/notes.txt")
                     == "server edit"
             )
             await #expect(throws: CoreError.itemNotFound(notesId.rawValue)) {
@@ -4138,19 +4156,19 @@ struct SessionTests {
         @Test func deletePackageAfterServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(
                 at: "Doc.rtfd",
                 files: [.file(path: "text.rtf", contents: "first")]
             )
-            try sandbox.touch(
+            try await sandbox.touch(
                 "Doc.rtfd",
                 modifyDate: Date(timeIntervalSince1970: 1_000)
             )
             let session = try await sandbox.getSession()
             let docId = try await session.child(name: "Doc.rtfd")
             let baseRevision = try await session.item(for: docId).revision
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "Doc.rtfd/image.png",
                 contents: "server edit"
             )
@@ -4161,9 +4179,9 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "Doc.rtfd"))
+            #expect(try await !sandbox.exists(at: "Doc.rtfd"))
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/Doc.rtfd/image.png")
+                try await sandbox.contents(of: ".sshadow/trash/Doc.rtfd/image.png")
                     == "server edit"
             )
         }
@@ -4171,15 +4189,15 @@ struct SessionTests {
         @Test func deleteFolderAfterServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(
                 at: "build",
                 modifyDate: Date(timeIntervalSince1970: 1_000)
             )
             let session = try await sandbox.getSession()
             let buildId = try await session.child(name: "build")
             let baseRevision = try await session.item(for: buildId).revision
-            try sandbox.createFile(at: "build/out.o", contents: "server")
+            try await sandbox.createFile(at: "build/out.o", contents: "server")
 
             try await session.removeDirectory(
                 for: buildId,
@@ -4187,9 +4205,9 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            #expect(!sandbox.exists(at: "build"))
+            #expect(try await !sandbox.exists(at: "build"))
             #expect(
-                try sandbox.contents(of: ".sshadow/trash/build/out.o")
+                try await sandbox.contents(of: ".sshadow/trash/build/out.o")
                     == "server"
             )
         }
@@ -4197,8 +4215,8 @@ struct SessionTests {
         @Test func deleteSymlinkAfterServerChangeMovesServerCopyToTrash()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createSymlink(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createSymlink(
                 at: "latest",
                 target: "v1",
                 modifyDate: Date(timeIntervalSince1970: 1_000)
@@ -4206,7 +4224,7 @@ struct SessionTests {
             let session = try await sandbox.getSession()
             let linkId = try await session.child(name: "latest")
             let baseRevision = try await session.item(for: linkId).revision
-            try sandbox.createSymlink(at: "latest", target: "v2")
+            try await sandbox.createSymlink(at: "latest", target: "v2")
 
             try await session.removeFile(
                 for: linkId,
@@ -4214,23 +4232,16 @@ struct SessionTests {
                 snapshot: nil
             )
 
-            let files = FileManager.default
-            #expect(throws: (any Error).self) {
-                try files.destinationOfSymbolicLink(
-                    atPath: sandbox.url(for: "latest").path()
-                )
-            }
+            #expect(try await !sandbox.exists(at: "latest"))
             #expect(
-                try files.destinationOfSymbolicLink(
-                    atPath: sandbox.url(for: ".sshadow/trash/latest").path()
-                ) == "v2"
+                try await sandbox.target(of: ".sshadow/trash/latest") == "v2"
             )
         }
 
         @Test func conflictWithUnknownItemReportsItInTrash() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession()
-            try sandbox.createFile(at: "notes.txt", contents: "server")
+            try await sandbox.createFile(at: "notes.txt", contents: "server")
             let (anchor, _) = await session.changes(since: 0)
             let uploadUrl = sandbox.url(for: UUID().uuidString, in: .group)
             try Data("mac".utf8).write(to: uploadUrl)
@@ -4255,8 +4266,8 @@ struct SessionTests {
         }
 
         @Test func conflictWithKnownItemReportsItMovedToTrash() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "notes.txt", contents: "server")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "notes.txt", contents: "server")
             let session = try await sandbox.getSession()
             let serverId = try await session.child(name: "notes.txt")
             let (anchor, _) = await session.changes(since: 0)
@@ -4284,9 +4295,9 @@ struct SessionTests {
 
     struct DownloadTests {
         @Test func downloadSmallFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = "Hello, World!"
-            try sandbox.createFile(at: "small-file.txt", contents: data)
+            try await sandbox.createFile(at: "small-file.txt", contents: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "small-file.txt")
@@ -4305,9 +4316,9 @@ struct SessionTests {
         }
 
         @Test func downloadLargeFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(count: 10_485_760)
-            try sandbox.createFile(at: "large-file.dat", data: data)
+            try await sandbox.createFile(at: "large-file.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "large-file.dat")
@@ -4325,9 +4336,9 @@ struct SessionTests {
         }
 
         @Test func downloadCancelledThrowsUserCancelled() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(count: 10_485_760)
-            try sandbox.createFile(at: "cancel.dat", data: data)
+            try await sandbox.createFile(at: "cancel.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "cancel.dat")
@@ -4343,8 +4354,8 @@ struct SessionTests {
         }
 
         @Test func downloadEmptyFileSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "empty-file.txt", contents: "")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "empty-file.txt", contents: "")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "empty-file.txt")
@@ -4361,12 +4372,12 @@ struct SessionTests {
         }
 
         @Test func downloadMissingFileThrowsNoSuchItem() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "missing.txt", contents: "Hello!")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "missing.txt", contents: "Hello!")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "missing.txt")
-            try sandbox.removeItem(at: "missing.txt")
+            try await sandbox.removeItem(at: "missing.txt")
 
             await #expect(throws: CoreError.itemNotFound(itemId.rawValue)) {
                 _ = try await session.download(
@@ -4377,8 +4388,8 @@ struct SessionTests {
         }
 
         @Test func downloadPackageReproducesTree() async throws {
-            let sandbox = TestSandbox()
-            let source = try sandbox.createPackage(at: "Doc.rtfd")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(at: "Doc.rtfd")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Doc.rtfd")
@@ -4393,16 +4404,21 @@ struct SessionTests {
             #expect(
                 url == sandbox.url(for: itemId.rawValue, in: .group)
             )
-            #expect(try Manifest(from: url) == Manifest(from: source))
-            #expect(try contents(of: url) == contents(of: source))
-            let totalSize = try Manifest(from: source).totalSize()
+            #expect(
+                try await Manifest(from: url) == sandbox.manifest(of: "Doc.rtfd")
+            )
+            #expect(
+                try await contents(of: url)
+                    == sandbox.packageContents(of: "Doc.rtfd")
+            )
+            let totalSize = try Manifest(from: url).totalSize()
             #expect(progress.totalUnitCount == Int64(totalSize))
             #expect(progress.isFinished)
         }
 
         @Test func downloadEmptyPackageSucceeds() async throws {
-            let sandbox = TestSandbox()
-            let source = try sandbox.createFolder(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(
                 at: "Doc.rtfd",
                 permissions: 0o700
             )
@@ -4415,22 +4431,21 @@ struct SessionTests {
                 progress: progress
             )
 
-            #expect(try Manifest(from: url) == Manifest(from: source))
+            #expect(
+                try await Manifest(from: url) == sandbox.manifest(of: "Doc.rtfd")
+            )
             #expect(progress.isFinished)
         }
 
         @Test func downloadPackageWithLockedFolderThrowsCannotSynchronize()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(
                 at: "Doc.rtfd",
                 files: [.file(path: "Locked/inside.txt", contents: "locked")]
             )
-            try sandbox.touch("Doc.rtfd/Locked", permissions: 0o555)
-            defer {
-                try? sandbox.touch("Doc.rtfd/Locked", permissions: 0o755)
-            }
+            try await sandbox.touch("Doc.rtfd/Locked", permissions: 0o555)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Doc.rtfd")
@@ -4448,29 +4463,34 @@ struct SessionTests {
         }
 
         @Test func downloadPackageReplacesPreviousDownload() async throws {
-            let sandbox = TestSandbox()
-            let source = try sandbox.createPackage(at: "Doc.rtfd")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(at: "Doc.rtfd")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Doc.rtfd")
             _ = try await session.download(itemId: itemId, progress: Progress())
-            try sandbox.removeItem(at: "Doc.rtfd/image.png")
+            try await sandbox.removeItem(at: "Doc.rtfd/image.png")
             let (url, _) = try await session.download(
                 itemId: itemId,
                 progress: Progress()
             )
 
-            #expect(try Manifest(from: url) == Manifest(from: source))
-            #expect(try contents(of: url) == contents(of: source))
+            #expect(
+                try await Manifest(from: url) == sandbox.manifest(of: "Doc.rtfd")
+            )
+            #expect(
+                try await contents(of: url)
+                    == sandbox.packageContents(of: "Doc.rtfd")
+            )
         }
 
         @Test func downloadMissingPackageThrowsNoSuchItem() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(at: "Missing.rtfd")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(at: "Missing.rtfd")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Missing.rtfd")
-            try sandbox.removeItem(at: "Missing.rtfd")
+            try await sandbox.removeItem(at: "Missing.rtfd")
 
             await #expect(throws: CoreError.itemNotFound(itemId.rawValue)) {
                 _ = try await session.download(
@@ -4481,8 +4501,8 @@ struct SessionTests {
         }
 
         @Test func downloadPackageCancelledThrowsUserCancelled() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createPackage(at: "Doc.rtfd")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createPackage(at: "Doc.rtfd")
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "Doc.rtfd")
@@ -4502,9 +4522,9 @@ struct SessionTests {
         let chunkSize = File.defaultChunkSize
 
         @Test func streamSmallFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(repeating: 0xAB, count: Int(chunkSize))
-            try sandbox.createFile(at: "small.dat", data: data)
+            try await sandbox.createFile(at: "small.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "small.dat")
@@ -4521,8 +4541,8 @@ struct SessionTests {
         }
 
         @Test func streamEmptyFileSucceeds() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "empty.dat", data: Data())
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "empty.dat", data: Data())
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "empty.dat")
@@ -4539,9 +4559,9 @@ struct SessionTests {
         }
 
         @Test func streamExpandsRangeToChunkBoundary() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(count: Int(chunkSize) * 2)
-            try sandbox.createFile(at: "two-chunk-range.dat", data: data)
+            try await sandbox.createFile(at: "two-chunk-range.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "two-chunk-range.dat")
@@ -4558,12 +4578,12 @@ struct SessionTests {
         }
 
         @Test func streamWritesDataAtCorrectOffset() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             // Two-chunk file: first chunk 0xAA, second chunk 0xBB
             let data =
                 Data(repeating: 0xAA, count: Int(chunkSize))
                 + Data(repeating: 0xBB, count: Int(chunkSize))
-            try sandbox.createFile(at: "offset.dat", data: data)
+            try await sandbox.createFile(at: "offset.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "offset.dat")
@@ -4587,10 +4607,10 @@ struct SessionTests {
         }
 
         @Test func streamAfterUploadReturnsUploadedContents() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let old = Data(repeating: 0xAA, count: Int(chunkSize) * 2)
             let new = Data(repeating: 0xBB, count: Int(chunkSize) * 2)
-            try sandbox.createFile(at: "edited.dat", data: old)
+            try await sandbox.createFile(at: "edited.dat", data: old)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "edited.dat")
@@ -4624,9 +4644,9 @@ struct SessionTests {
         }
 
         @Test func streamAfterDownloadOfReadOnlyFileSucceeds() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(repeating: 0xAB, count: Int(chunkSize))
-            try sandbox.createFile(
+            try await sandbox.createFile(
                 at: "readonly.dat",
                 data: data,
                 permissions: 0o444
@@ -4645,9 +4665,9 @@ struct SessionTests {
         }
 
         @Test func streamCancelledThrowsUserCancelled() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let data = Data(repeating: 0xAB, count: Int(chunkSize))
-            try sandbox.createFile(at: "cancel.dat", data: data)
+            try await sandbox.createFile(at: "cancel.dat", data: data)
             let session = try await sandbox.getSession()
 
             let itemId = try await session.child(name: "cancel.dat")
@@ -4666,8 +4686,8 @@ struct SessionTests {
 
     struct PollTurnTakingTests {
         @Test func reconcileAllThrowsWhenItsTaskIsCancelled() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "dir/file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "dir/file.txt")
             let session = try await sandbox.getSession()
 
             let latch = Latch()
@@ -4686,8 +4706,8 @@ struct SessionTests {
         @Test func reconcileWatchedThrowsWhenItsTaskIsCancelled()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFolder(at: "dir")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFolder(at: "dir")
             let session = try await sandbox.getSession()
 
             let dirId = try await session.child(name: "dir")
@@ -4707,15 +4727,15 @@ struct SessionTests {
         }
 
         @Test func operationWaitsForRunningPoll() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             // A tree large enough that reconcileAll is still walking the
             // server when the operation arrives.
             for i in 0..<60 {
-                try sandbox.createFile(at: "dir/file\(i).txt")
+                try await sandbox.createFile(at: "dir/file\(i).txt")
             }
             let session = try await sandbox.getSession()
             // A change the poll should surface.
-            try sandbox.createFile(at: "new.txt")
+            try await sandbox.createFile(at: "new.txt")
 
             let poll = Task { try await session.pollAll() }
             // Wait until the poll's reconcile is actually in flight.
@@ -4735,8 +4755,8 @@ struct SessionTests {
         }
 
         @Test func pollWaitsForOutstandingOperation() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt")
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
                 noticeHandler: { _ in await latch.wait() }
@@ -4770,8 +4790,8 @@ struct SessionTests {
         }
 
         @Test func operationTracksAndReleasesOutstandingCount() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "file.txt")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "file.txt")
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
                 noticeHandler: { _ in await latch.wait() }
@@ -4806,15 +4826,15 @@ struct SessionTests {
         )
 
         @Test func tickPollsWhenIdleAndUnblocked() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             sandbox.poll = dueImmediately
-            try sandbox.createFolder(at: "dir")
+            try await sandbox.createFolder(at: "dir")
             let session = try await sandbox.getSession(idleTimeProvider: {
                 .zero
             })
 
             // A change a due poll should surface.
-            try sandbox.createFile(at: "dir/new.txt")
+            try await sandbox.createFile(at: "dir/new.txt")
 
             // A zero interval plus zero idle makes pollAll due immediately.
             await session.start()
@@ -4826,9 +4846,9 @@ struct SessionTests {
         }
 
         @Test func tickSkipsPollWhileOperationOutstanding() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             sandbox.poll = dueImmediately
-            try sandbox.createFile(at: "file.txt")
+            try await sandbox.createFile(at: "file.txt")
             let latch = Latch()
             let (session, ssh) = try await sandbox.makeSession(
                 idleTimeProvider: { .zero },
@@ -4867,13 +4887,13 @@ struct SessionTests {
         )
 
         @Test func localIgnoreFileEditPollsWhenManual() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: "a.tmp")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: "a.tmp")
             let session = try await sandbox.getSession()
             let tmpId = try await session.child(name: "a.tmp")
             await session.start()
 
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.tmp\n")
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.tmp\n")
             _ = try await session.createDirectory(
                 "dir",
                 in: .rootContainer,
@@ -4888,9 +4908,9 @@ struct SessionTests {
         }
 
         @Test func addingAnIgnoreFileHidesItsMatchesWhenManual() async throws {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".gitignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.log")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".gitignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.log")
             let session = try await sandbox.getSession()
             let logId = try await session.child(name: "a.log")
             await session.start()
@@ -4910,9 +4930,9 @@ struct SessionTests {
         @Test func removingAnIgnoreFileShowsItsMatchesAndRetriesIgnored()
             async throws
         {
-            let sandbox = TestSandbox()
-            try sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
-            try sandbox.createFile(at: "a.log")
+            let sandbox = try await TestSandbox()
+            try await sandbox.createFile(at: ".sshadowignore", contents: "*.log\n")
+            try await sandbox.createFile(at: "a.log")
 
             // start() signals once; changing the ignore files signals again.
             try await confirmation(expectedCount: 2) { retried in
@@ -4934,12 +4954,12 @@ struct SessionTests {
         }
 
         @Test func turningPollingOnStartsChecking() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             let session = try await sandbox.getSession(idleTimeProvider: {
                 .zero
             })
             await session.start()
-            try sandbox.createFile(at: "new.txt")
+            try await sandbox.createFile(at: "new.txt")
 
             await session.updatePoll(dueImmediately)
 
@@ -4948,7 +4968,7 @@ struct SessionTests {
         }
 
         @Test func switchingToManualStopsChecking() async throws {
-            let sandbox = TestSandbox()
+            let sandbox = try await TestSandbox()
             sandbox.poll = dueImmediately
             let session = try await sandbox.getSession(idleTimeProvider: {
                 .zero
@@ -4957,7 +4977,7 @@ struct SessionTests {
 
             await session.updatePoll(nil)
             let anchor = await session.anchor
-            try sandbox.createFile(at: "new.txt")
+            try await sandbox.createFile(at: "new.txt")
             try await session.tick()
 
             #expect(await session.anchor == anchor)

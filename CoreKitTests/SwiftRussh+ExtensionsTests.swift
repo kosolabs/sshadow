@@ -80,7 +80,7 @@ import XPC
     }
 
     @Test func testThrowsAuthenticationFailed() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let config = try sandbox.config(
             authMethod: .privateKey(contents: unauthorizedKey, passphrase: nil)
         )
@@ -91,7 +91,7 @@ import XPC
     }
 
     @Test func testThrowsRemotePathNotFound() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let config = try sandbox.config(path: "missing")
 
         await #expect(throws: ConnectionError.remotePathNotFound) {
@@ -100,8 +100,8 @@ import XPC
     }
 
     @Test func testThrowsRemotePathNotDirectory() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file", contents: "data")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file", contents: "data")
         let config = try sandbox.config(path: "file")
 
         await #expect(throws: ConnectionError.remotePathNotDirectory) {
@@ -110,7 +110,7 @@ import XPC
     }
 
     @Test func connectWithServerHostKeySucceeds() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let config = try sandbox.config
 
         let (ssh, _) = try await connect(config)
@@ -121,16 +121,16 @@ import XPC
     }
 
     @Test func connectWithChangedHostKeyThrowsHostKeyChanged() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let config = try sandbox.config(hostKey: unrelatedHostKey)
 
-        await #expect(throws: ConnectionError.hostKeyChanged(try sandbox.serverHostKey)) {
+        await #expect(throws: ConnectionError.hostKeyChanged(try TestServer.hostKey)) {
             try await connect(config)
         }
     }
 
     @Test func serverHostKeyReturnsTheServersKey() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let config = try sandbox.config
 
         let hostKey = try await withConnectRetries {
@@ -176,7 +176,7 @@ extension TestSandbox {
             host: base.host,
             port: base.port,
             user: base.user,
-            path: path.map { url(for: $0).path(percentEncoded: false) }
+            path: path.map { serverPath($0) }
                 ?? base.path,
             authMethod: authMethod ?? base.authMethod,
             ignoreFilenames: base.ignoreFilenames,
@@ -213,12 +213,12 @@ private let unauthorizedKey = """
     }
 
     private func path(_ name: String, in sandbox: TestSandbox) -> String {
-        sandbox.url(for: name).path(percentEncoded: false)
+        sandbox.serverPath(name)
     }
 
     @Test func makeDirectoryOverFolderThrowsAlreadyExists() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "dir")
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -230,8 +230,8 @@ private let unauthorizedKey = """
     }
 
     @Test func makeDirectoryOverFileThrowsAlreadyExists() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file")
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -243,9 +243,9 @@ private let unauthorizedKey = """
     }
 
     @Test func makeDirectoryOverSymlinkThrowsAlreadyExists() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "target-dir")
-        try sandbox.createSymlink(at: "link-dir", target: "target-dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "target-dir")
+        try await sandbox.createSymlink(at: "link-dir", target: "target-dir")
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -257,7 +257,7 @@ private let unauthorizedKey = """
     }
 
     @Test func makeDirectoryWithMissingParentIsNotACollision() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -269,8 +269,8 @@ private let unauthorizedKey = """
     }
 
     @Test func makeSymlinkOverFileThrowsAlreadyExists() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file")
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -282,8 +282,8 @@ private let unauthorizedKey = """
     }
 
     @Test func writeFileOverFolderThrowsAlreadyExists() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "dir")
         let (_, sftp) = try await connect(sandbox)
 
         await #expect {
@@ -297,20 +297,20 @@ private let unauthorizedKey = """
     }
 
     @Test func writeFileOverFileOverwrites() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file", contents: "old contents")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file", contents: "old contents")
         let (_, sftp) = try await connect(sandbox)
 
         try await sftp.writeFile(at: path("file", in: sandbox), mode: 0o644) {
             try await $0.write(contentsOf: Data("new".utf8), at: 0)
         }
 
-        #expect(try sandbox.contents(of: "file") == "new")
+        #expect(try await sandbox.contents(of: "file") == "new")
     }
 
     @Test func attributesIfExistsReturnsFileAttributes() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file", contents: "data")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file", contents: "data")
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -321,8 +321,8 @@ private let unauthorizedKey = """
     }
 
     @Test func attributesIfExistsReturnsFolderAttributes() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "dir")
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -332,9 +332,9 @@ private let unauthorizedKey = """
     }
 
     @Test func attributesIfExistsDoesNotFollowSymlinks() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "target-dir")
-        try sandbox.createSymlink(at: "link-dir", target: "target-dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "target-dir")
+        try await sandbox.createSymlink(at: "link-dir", target: "target-dir")
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -344,8 +344,8 @@ private let unauthorizedKey = """
     }
 
     @Test func attributesIfExistsReturnsDanglingSymlink() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createSymlink(at: "link", target: "missing")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createSymlink(at: "link", target: "missing")
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -355,7 +355,7 @@ private let unauthorizedKey = """
     }
 
     @Test func attributesIfExistsReturnsNilForMissingPath() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -365,7 +365,7 @@ private let unauthorizedKey = """
     }
 
     @Test func attributesIfExistsReturnsNilForMissingParent() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (_, sftp) = try await connect(sandbox)
 
         let attrs = try await sftp.attributesIfExists(
@@ -375,25 +375,25 @@ private let unauthorizedKey = """
     }
 
     @Test func isDirectoryIsTrueForFolder() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "dir")
         let (_, sftp) = try await connect(sandbox)
 
         #expect(try await sftp.isDirectory(at: path("dir", in: sandbox)))
     }
 
     @Test func isDirectoryIsFalseForFile() async throws {
-        let sandbox = TestSandbox()
-        try sandbox.createFile(at: "file")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFile(at: "file")
         let (_, sftp) = try await connect(sandbox)
 
         #expect(try await !sftp.isDirectory(at: path("file", in: sandbox)))
     }
 
     @Test func isDirectoryIsFalseForSymlinkToFolder() async throws {
-        let sandbox = TestSandbox()
-        _ = try sandbox.createFolder(at: "target-dir")
-        try sandbox.createSymlink(at: "link-dir", target: "target-dir")
+        let sandbox = try await TestSandbox()
+        try await sandbox.createFolder(at: "target-dir")
+        try await sandbox.createSymlink(at: "link-dir", target: "target-dir")
         let (_, sftp) = try await connect(sandbox)
 
         #expect(
@@ -402,7 +402,7 @@ private let unauthorizedKey = """
     }
 
     @Test func isDirectoryIsFalseForMissingPath() async throws {
-        let sandbox = TestSandbox()
+        let sandbox = try await TestSandbox()
         let (_, sftp) = try await connect(sandbox)
 
         #expect(try await !sftp.isDirectory(at: path("missing", in: sandbox)))

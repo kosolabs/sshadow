@@ -22,7 +22,7 @@ jobs:
 
     - name: Start the server
       run: |
-        docker build -t sshadow-test-server -f ci_scripts/linux_test_server/Dockerfile ci_scripts
+        docker build -t sshadow-test-server ci_scripts/linux_test_server
         docker run --detach --name sshadow-test-server --publish 2248:2248 sshadow-test-server
 
     - name: Join the tailnet
