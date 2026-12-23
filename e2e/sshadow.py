@@ -323,6 +323,7 @@ def create_profile(
     path: RemotePath | None = None,
     port: int | None = None,
     ignore_filenames: Sequence[str] | None = None,
+    uses_agent: bool = False,
 ) -> None:
     """Create a profile for `server`, or for a proxy to it on this Mac's `port`."""
     path = path or server.root
@@ -338,6 +339,7 @@ def create_profile(
         user=server.user,
         path=str(path),
         key=key,
+        uses_agent=uses_agent,
         **params,
     )
     logs.expect(msg(rf"Profile created: .*{named(name)}"))
@@ -360,6 +362,7 @@ class Profiles:
         path: RemotePath | None = None,
         port: int | None = None,
         ignore_filenames: Sequence[str] | None = None,
+        uses_agent: bool = False,
     ) -> str:
         create_profile(
             self.app,
@@ -370,6 +373,7 @@ class Profiles:
             path=path,
             port=port,
             ignore_filenames=ignore_filenames,
+            uses_agent=uses_agent,
         )
         if name not in self.names:
             self.names.append(name)
