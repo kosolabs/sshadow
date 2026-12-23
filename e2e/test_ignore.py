@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from logwatch import LogWatcher, Matcher, msg
+from server import RemotePath
 from sshadow import (
     App,
     brokered,
@@ -85,7 +86,7 @@ def wait_for_entries(
 
 
 def test_ignored_items_stay_local(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, TREE)
@@ -95,7 +96,7 @@ def test_ignored_items_stay_local(
 
 
 def test_remote_ignore_file_applies_locally(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(remote, IGNORE)
     local = enable(app, logs, profile)
@@ -111,7 +112,7 @@ def test_remote_ignore_file_applies_locally(
 
 
 def test_unignored_local_items_upload(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, {".sshadowignore": File(b"build/\n")})
@@ -129,7 +130,12 @@ def test_unignored_local_items_upload(
 
 
 def poll_until(
-    app: App, logs: LogWatcher, profile: str, remote: Path, local: Path, marker: str
+    app: App,
+    logs: LogWatcher,
+    profile: str,
+    remote: RemotePath,
+    local: Path,
+    marker: str,
 ) -> None:
     """Poll until a new remote file appears locally, so the poll has finished."""
     make_tree(remote, {marker: File(b"marker\n")})
@@ -140,7 +146,7 @@ def poll_until(
 
 
 def test_moving_synced_items_into_ignored_folder_deletes_remote_copies(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     synced: Tree = {
@@ -162,7 +168,7 @@ def test_moving_synced_items_into_ignored_folder_deletes_remote_copies(
 
 
 def test_renaming_ignored_items_to_synced_names_uploads_them(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = enable(app, logs, profile)
     make_tree(local, {".sshadowignore": File(b"build/\n*.log\n")})
@@ -187,7 +193,7 @@ def detach_on_both_sides(
     app: App,
     logs: LogWatcher,
     profile: str,
-    remote: Path,
+    remote: RemotePath,
     rules: bytes,
     both: Tree,
     local_only: Tree,
@@ -251,7 +257,7 @@ REMOTE_FILE: Tree = side(FILE, b"remote ")
 
 
 def wait_for_conflict_resolved(
-    local: Path, remote: Path, logs: LogWatcher, mac: Tree, server: Tree
+    local: Path, remote: RemotePath, logs: LogWatcher, mac: Tree, server: Tree
 ) -> None:
     """The Mac's copy keeps its name on both sides; the server's is in the trash."""
     synced = {".sshadowignore": File(b"")} | MARKER | mac
@@ -261,7 +267,7 @@ def wait_for_conflict_resolved(
 
 
 def test_removing_rule_locally_moves_remote_file_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = detach_on_both_sides(
         app, logs, profile, remote, b"*.log\n", FILE, {}, {}, False
@@ -272,7 +278,7 @@ def test_removing_rule_locally_moves_remote_file_to_trash(
 
 
 def test_removing_rule_remotely_moves_remote_file_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = detach_on_both_sides(
         app, logs, profile, remote, b"*.log\n", FILE, {}, {}, True
@@ -284,7 +290,7 @@ def test_removing_rule_remotely_moves_remote_file_to_trash(
 
 
 def test_removing_rule_locally_moves_remote_folder_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = detach_on_both_sides(
         app, logs, profile, remote, b"build/\n", FOLDER, LOCAL_ONLY, REMOTE_ONLY, False
@@ -295,7 +301,7 @@ def test_removing_rule_locally_moves_remote_folder_to_trash(
 
 
 def test_removing_rule_remotely_moves_remote_folder_to_trash(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     local = detach_on_both_sides(
         app, logs, profile, remote, b"build/\n", FOLDER, LOCAL_ONLY, REMOTE_ONLY, True
@@ -307,7 +313,7 @@ def test_removing_rule_remotely_moves_remote_folder_to_trash(
 
 
 def test_remote_rule_keeps_listed_folder_until_its_files_are_evicted(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(
         remote,
@@ -339,7 +345,7 @@ def test_remote_rule_keeps_listed_folder_until_its_files_are_evicted(
 
 
 def test_local_rule_hides_dataless_file(
-    app: App, logs: LogWatcher, profile: str, remote: Path
+    app: App, logs: LogWatcher, profile: str, remote: RemotePath
 ) -> None:
     make_tree(remote, {"a.txt": File(b"a\n")})
     local = enable(app, logs, profile)
@@ -357,7 +363,7 @@ def test_removing_rule_remotely_while_quit_uploads_ignored_items(
     app: App,
     logs: LogWatcher,
     profile: str,
-    remote: Path,
+    remote: RemotePath,
     relaunch_app: Callable[[], None],
 ) -> None:
     local = enable(app, logs, profile)

@@ -38,7 +38,7 @@ lint:
     git ls-files -z '*.swift' | xargs -0 xcrun swift-format lint --strict --parallel
 
 [positional-arguments]
-e2e *ARGS: build start-test-server
+e2e *ARGS: build start-linux-test-server
     uv run --directory e2e pytest -v "$@"
 
 # Walk through a manual test of the whole app.

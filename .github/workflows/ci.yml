@@ -18,43 +18,13 @@ jobs:
 
   linux-test-server:
     name: Linux test server
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-
+    uses: ./.github/workflows/linux-test-server.yml
     permissions:
       actions: read
       contents: read
       id-token: write
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Start the server
-      run: |
-        docker build -t sshadow-test-server -f ci_scripts/linux_test_server/Dockerfile ci_scripts
-        docker run --detach --name sshadow-test-server --publish 2248:2248 sshadow-test-server
-
-    - name: Join the tailnet
-      uses: tailscale/github-action@v4
-      with:
-        oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
-        audience: ${{ vars.TS_AUDIENCE }}
-        tags: tag:ci
-        hostname: sshadow-linux-${{ github.run_id }}-${{ github.run_attempt }}
-
-    - name: Serve until the tests finish
-      env:
-        GH_TOKEN: ${{ github.token }}
-        JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
-      run: |
-        until [ "$(gh api "$JOBS" --jq '.jobs[] | select(.name == "Tests") | .status')" = completed ]; do
-          sleep 15
-        done
-
-    - name: Dump sshd log
-      if: always()
-      run: docker logs sshadow-test-server
+    with:
+      until: Tests
 
   tests:
     name: Tests
@@ -80,37 +50,19 @@ jobs:
     - name: Start SSH test server
       run: ./ci_scripts/start_test_server.sh
 
-    - name: Join the tailnet
-      uses: tailscale/github-action@v4
+    - name: Connect to the Linux test server
+      id: linux
+      uses: ./.github/actions/connect-linux-test-server
       with:
         oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
         audience: ${{ vars.TS_AUDIENCE }}
-        tags: tag:ci
-        args: --accept-dns=false
-        hostname: sshadow-mac-${{ github.run_id }}-${{ github.run_attempt }}
-
-    # The action points macOS at MagicDNS, which doesn't resolve public names
-    # here. The tests reach the Linux server by IP.
-    - name: Restore DNS
-      run: |
-        sudo networksetup -setdnsservers Ethernet Empty
-        sudo networksetup -setsearchdomains Ethernet Empty
-
-    - name: Wait for the Linux test server
-      env:
-        SERVER: sshadow-linux-${{ github.run_id }}-${{ github.run_attempt }}
-      run: |
-        for attempt in {1..60}; do
-          ip=$(tailscale ip -4 "$SERVER" 2>/dev/null) && nc -z "$ip" 2248 && break
-          sleep 10
-        done
-        nc -z "$ip" 2248
-        echo "TEST_RUNNER_SSHADOW_LINUX_TEST_SERVER=$ip:2248" >> "$GITHUB_ENV"
 
     - name: Install the Rust toolchain
       run: ./ci_scripts/install_rust.sh
 
     - name: Run unit tests
+      env:
+        TEST_RUNNER_SSHADOW_LINUX_TEST_SERVER: ${{ steps.linux.outputs.address }}
       run: xcodebuild test -scheme SSHadow -testPlan UnitTests -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_ENTITLEMENTS="" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
 
     - name: Dump sshd log

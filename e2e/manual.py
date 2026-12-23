@@ -43,10 +43,8 @@ from rich.table import Table
 from impostor import Impostor
 from logwatch import LogWatcher, Matcher, msg
 from proxy import Proxy
+from server import TEST_KEY, Server, read_public_key
 from sshadow import (
-    REMOTE_ROOT,
-    REPO,
-    SERVER_PORT,
     App,
     cloud_storage,
     connected,
@@ -62,17 +60,17 @@ from sshadow import (
 from tree import Dir, File, Link, Tree, wait_for, wait_for_tree
 
 NAME = "ManualTest"
-PROXY_PORT = 2249
-WRONG_PORT = 2250
-IMPOSTOR_PORT = 2251
-KEY = REPO / "TestKit" / "id_ed25519"
+PROXY_PORT = 2250
+WRONG_PORT = 2251
+KEY = TEST_KEY
+SERVER_PORT = 2248
 PREDICATE = 'subsystem BEGINSWITH "com.kosolabs.SSHadow"'
 MiB = 1024 * 1024
 # How long to wait for you to do something.
 BY_HAND = 600
 
 L = cloud_storage(NAME)
-R = REMOTE_ROOT
+R = Path("/tmp/sshadow")
 
 console = Console(highlight=False)
 # Rich's default spinner, so waiting looks the same in menus as elsewhere.
@@ -502,7 +500,16 @@ def setup() -> Guide:
     shutil.rmtree(R, ignore_errors=True)
     R.mkdir()
     proxy = Proxy(("127.0.0.1", SERVER_PORT), host="::", port=PROXY_PORT)
-    impostor = Impostor(IMPOSTOR_PORT)
+    impostor = Impostor(
+        Server(
+            "127.0.0.1",
+            SERVER_PORT,
+            user := getpass.getuser(),
+            KEY,
+            str(R),
+            read_public_key(Path(f"/tmp/ssh-test-server-{user}/host_key_ed25519.pub")),
+        )
+    )
 
     subprocess.run(["open", R], check=True)
 
@@ -1079,7 +1086,7 @@ def host_key_change(g: Guide) -> None:
     before = g.impostor.connections()
 
     def switch() -> None:
-        g.proxy.redirect(("127.0.0.1", IMPOSTOR_PORT))
+        g.proxy.redirect(("127.0.0.1", g.impostor.port))
         g.app.send("poll", name=NAME)
 
     g.act(

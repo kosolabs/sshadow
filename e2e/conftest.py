@@ -14,11 +14,9 @@ import pytest
 from impostor import Impostor
 from logwatch import LogWatcher, msg
 from proxy import Proxy
+from server import REPO, TEST_KEY, RemotePath, Server
 from sshadow import (
     PROFILE_NAME,
-    REMOTE_ROOT,
-    REPO,
-    SERVER_PORT,
     App,
     Profiles,
     cloud_storage,
@@ -31,14 +29,12 @@ from sshadow import (
 
 PREDICATE = 'subsystem BEGINSWITH "com.kosolabs.SSHadow"'
 LOG_DIR = REPO / "logs"
-TEST_KEY = REPO / "TestKit" / "id_ed25519"
 APPROVAL_PROFILE_NAME = "Test-E2E-Approval"
 DOMAINS_PLIST = (
     Path.home()
     / "Library/Application Support/FileProvider/com.kosolabs.SSHadow.Extension/Domains.plist"
 )
 DEFAULT_DOMAIN = "NSFileProviderDomainDefaultIdentifier"
-IMPOSTOR_PORT = 2252
 
 
 # From <sys/resource.h>.
@@ -141,7 +137,14 @@ def key(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(scope="session")
-def app(key: Path) -> Generator[App]:
+def server() -> Generator[Server]:
+    server = Server.for_tests()
+    yield server
+    server.close()
+
+
+@pytest.fixture(scope="session")
+def app(key: Path, server: Server) -> Generator[App]:
     app = App(find_app())
     if app.started() is not None:
         pytest.fail("SSHadow is already running. Quit it and rerun.", pytrace=False)
@@ -152,7 +155,7 @@ def app(key: Path) -> Generator[App]:
         launch(app, watcher, key)
         delete_leftover_profiles(app, watcher)
         reset_settings(app, watcher)
-        approve_file_provider(app, watcher, key)
+        approve_file_provider(app, watcher, key, server)
     except BaseException as e:
         # Teardown doesn't run when setup fails.
         if app.started() is not None:
@@ -211,7 +214,9 @@ def domain_named(name: str, timeout: float = 30) -> str:
     raise TimeoutError(f"no File Provider domain named {name} within {timeout}s")
 
 
-def approve_file_provider(app: App, logs: LogWatcher, key: Path) -> None:
+def approve_file_provider(
+    app: App, logs: LogWatcher, key: Path, server: Server
+) -> None:
     """Approve SSHadow's File Provider, as clicking Enable in Finder does.
 
     A new File Provider's domains stay disabled until the user clicks Enable
@@ -221,7 +226,7 @@ def approve_file_provider(app: App, logs: LogWatcher, key: Path) -> None:
     if read_domains().get(DEFAULT_DOMAIN, {}).get("Enabled"):
         return
 
-    create_profile(app, logs, APPROVAL_PROFILE_NAME, key)
+    create_profile(app, logs, APPROVAL_PROFILE_NAME, key, server)
     app.send("enable", name=APPROVAL_PROFILE_NAME)
     domain = domain_named(APPROVAL_PROFILE_NAME)
     for key_path in (f"{domain}.Enabled", f"{DEFAULT_DOMAIN}.Enabled"):
@@ -240,18 +245,16 @@ def approve_file_provider(app: App, logs: LogWatcher, key: Path) -> None:
 
 
 @pytest.fixture
-def remote() -> Path:
+def remote(server: Server) -> RemotePath:
     """The profile's directory on the test server, emptied."""
-    shutil.rmtree(REMOTE_ROOT, ignore_errors=True)
-    REMOTE_ROOT.mkdir()
-    return REMOTE_ROOT
+    return server.empty_root()
 
 
 @pytest.fixture
 def profiles(
-    app: App, logs: LogWatcher, remote: Path, key: Path
+    app: App, logs: LogWatcher, remote: RemotePath, key: Path, server: Server
 ) -> Generator[Profiles]:
-    profiles = Profiles(app, logs, key)
+    profiles = Profiles(app, logs, key, server)
     yield profiles
     exited = app.started() is None
     if exited:
@@ -279,17 +282,17 @@ def profile(profiles: Profiles) -> str:
 
 
 @pytest.fixture
-def proxy() -> Generator[Proxy]:
+def proxy(server: Server) -> Generator[Proxy]:
     """A proxy in front of the test server, for simulating network failures."""
-    proxy = Proxy(("127.0.0.1", SERVER_PORT))
+    proxy = Proxy((server.host, server.port))
     yield proxy
     proxy.close()
 
 
 @pytest.fixture
-def impostor() -> Generator[Impostor]:
-    """A second SSH server for the same account and files, with its own host key."""
-    impostor = Impostor(IMPOSTOR_PORT)
+def impostor(server: Server) -> Generator[Impostor]:
+    """A second SSH server for the same files, with its own host key."""
+    impostor = Impostor(server)
     yield impostor
     impostor.close()
 
@@ -297,6 +300,6 @@ def impostor() -> Generator[Impostor]:
 @pytest.fixture
 def proxied_profile(proxy: Proxy, profiles: Profiles) -> Generator[str]:
     """Create a profile that reaches the test server through `proxy`."""
-    yield profiles.create(PROFILE_NAME, host="127.0.0.1", port=proxy.port)
+    yield profiles.create(PROFILE_NAME, port=proxy.port)
     proxy.rate = None
     proxy.restore()

@@ -1,0 +1,50 @@
+name: Connect to the Linux test server
+description: >-
+  Joins the tailnet from a macOS runner and waits for the server that this run's
+  linux-test-server workflow started.
+
+inputs:
+  oauth-client-id:
+    description: The Tailscale trust credential's client ID
+    required: true
+  audience:
+    description: The Tailscale trust credential's audience
+    required: true
+
+outputs:
+  address:
+    description: The server's host:port
+    value: ${{ steps.wait.outputs.address }}
+
+runs:
+  using: composite
+  steps:
+    - name: Join the tailnet
+      uses: tailscale/github-action@v4
+      with:
+        oauth-client-id: ${{ inputs.oauth-client-id }}
+        audience: ${{ inputs.audience }}
+        tags: tag:ci
+        args: --accept-dns=false
+        hostname: sshadow-mac-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # The action points macOS at MagicDNS, which doesn't resolve public names
+    # here. The tests reach the Linux server by IP.
+    - name: Restore DNS
+      shell: bash
+      run: |
+        sudo networksetup -setdnsservers Ethernet Empty
+        sudo networksetup -setsearchdomains Ethernet Empty
+
+    - name: Wait for the server
+      id: wait
+      shell: bash
+      env:
+        SERVER: sshadow-linux-${{ github.run_id }}-${{ github.run_attempt }}
+      run: |
+        for attempt in {1..60}; do
+          ip=$(tailscale ip -4 "$SERVER" 2>/dev/null) && nc -z "$ip" 2248 && break
+          sleep 10
+        done
+        nc -z "$ip" 2248
+        echo "address=$ip:2248" >> "$GITHUB_OUTPUT"
