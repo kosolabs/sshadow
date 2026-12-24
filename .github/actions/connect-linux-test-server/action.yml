@@ -19,22 +19,22 @@ outputs:
 runs:
   using: composite
   steps:
+    # tailscale/github-action compiles Tailscale from source on macOS, which takes
+    # over two minutes.
     - name: Join the tailnet
-      uses: tailscale/github-action@v4
-      with:
-        oauth-client-id: ${{ inputs.oauth-client-id }}
-        audience: ${{ inputs.audience }}
-        tags: tag:ci
-        args: --accept-dns=false
-        hostname: sshadow-mac-${{ github.run_id }}-${{ github.run_attempt }}
-
-    # The action points macOS at MagicDNS, which doesn't resolve public names
-    # here. The tests reach the Linux server by IP.
-    - name: Restore DNS
       shell: bash
+      env:
+        CLIENT_ID: ${{ inputs.oauth-client-id }}
+        AUDIENCE: ${{ inputs.audience }}
+        HOSTNAME: sshadow-mac-${{ github.run_id }}-${{ github.run_attempt }}
+        HOMEBREW_NO_AUTO_UPDATE: 1
       run: |
-        sudo networksetup -setdnsservers Ethernet Empty
-        sudo networksetup -setsearchdomains Ethernet Empty
+        brew install --quiet tailscale
+        sudo -b "$(which tailscaled)" --state=mem: >"$RUNNER_TEMP/tailscaled.log" 2>&1
+        until tailscale status --json >/dev/null 2>&1; do sleep 0.5; done
+        sudo -E "$(which tailscale)" up --timeout=60s --accept-dns=false \
+          --hostname="$HOSTNAME" --advertise-tags=tag:ci \
+          --client-id="$CLIENT_ID?preauthorized=true&ephemeral=true" --audience="$AUDIENCE"
 
     - name: Wait for the server
       id: wait
