@@ -149,10 +149,8 @@ class Server:
     @classmethod
     def for_tests(cls, root: str = "/sandboxes/e2e") -> "Server":
         """The Linux test server, at the address the unit tests use too."""
-        address = os.environ.get("SSHADOW_LINUX_TEST_SERVER", "127.0.0.1:2249")
-        host, _, port = address.rpartition(":")
         host_key = read_public_key(TEST_HOST_KEY)
-        return cls(host, int(port), "test", TEST_KEY, root, host_key)
+        return cls("127.0.0.1", 2249, "test", TEST_KEY, root, host_key)
 
     def connect(self) -> paramiko.SSHClient:
         client = paramiko.SSHClient()
