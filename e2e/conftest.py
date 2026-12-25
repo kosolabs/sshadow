@@ -220,7 +220,9 @@ def approve_file_provider(
     )
 
     app.send("delete", name=APPROVAL_PROFILE_NAME)
-    logs.expect(msg(rf"Profile deleted: .*\bname: {APPROVAL_PROFILE_NAME}\b"))
+    logs.expect(
+        msg(rf"Profile deleted: .*\bname: {APPROVAL_PROFILE_NAME}\b"), timeout=60
+    )
 
 
 @pytest.fixture

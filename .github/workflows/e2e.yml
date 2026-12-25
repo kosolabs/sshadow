@@ -13,7 +13,7 @@ concurrency:
 jobs:
   e2e:
     name: E2E tests
-    runs-on: xcode-27
+    runs-on: ${{ vars.USE_MAC && 'shad-macos' || 'xcode-27' }}
     timeout-minutes: 20
 
     environment:
