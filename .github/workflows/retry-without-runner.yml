@@ -1,6 +1,5 @@
 # GitHub gives up on a job after 15 minutes without a free runner, which happens
-# a lot to macOS jobs. This runs the whole workflow again, since its macOS job
-# needs the Linux test server from the same run.
+# a lot to macOS jobs. This runs the workflow's failed jobs again.
 name: Retry without runner
 
 on:
@@ -38,7 +37,7 @@ jobs:
         for job in $unstarted; do
           if gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message' |
             grep "not acquired by Runner"; then
-            gh run rerun "$RUN" --repo "$REPO"
+            gh run rerun "$RUN" --failed --repo "$REPO"
             exit 0
           fi
         done

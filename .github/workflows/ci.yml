@@ -26,26 +26,9 @@ jobs:
           docker run --rm --interactive --volume "$PWD:/repo:ro" --workdir /repo swift:6.4.4 \
             xargs -0 swift-format lint --strict --parallel
 
-  linux-test-server:
-    name: Linux test server
-    uses: ./.github/workflows/linux-test-server.yml
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-    with:
-      until: Tests
-
   tests:
     name: Tests
     runs-on: xcode-27
-
-    environment:
-      name: sshadow-release
-
-    permissions:
-      contents: read
-      id-token: write
 
     steps:
     - name: Checkout code
@@ -54,17 +37,18 @@ jobs:
     - name: Check MARKETING_VERSION wiring
       run: ./ci_scripts/check_config.sh
 
-    - name: Connect to the Linux test server
-      id: linux
-      uses: ./.github/actions/connect-linux-test-server
-      with:
-        oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
-        audience: ${{ vars.TS_AUDIENCE }}
+    - name: Start the Linux test server
+      run: ./ci_scripts/start_emulated_linux_test_server.sh
 
     - name: Install the Rust toolchain
       run: ./ci_scripts/install_rust.sh
 
     - name: Run unit tests
       env:
-        TEST_RUNNER_SSHADOW_LINUX_TEST_SERVER: ${{ steps.linux.outputs.address }}
+        # The emulated server is too slow to accept every test's connection at once.
+        TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: 16
       run: xcodebuild test -scheme SSHadow -testPlan UnitTests -destination 'platform=macOS' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_ENTITLEMENTS="" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO
+
+    - name: Dump the Linux test server's console
+      if: always()
+      run: cat "$RUNNER_TEMP/linux-test-server/console.log"

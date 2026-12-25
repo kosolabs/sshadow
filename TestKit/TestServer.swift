@@ -3,17 +3,11 @@ import Foundation
 import SwiftRussh
 import Testing
 
-/// The container from ci_scripts/linux_test_server, at the host:port in
-/// SSHADOW_LINUX_TEST_SERVER, or where `just test` starts it.
+/// The server from ci_scripts/linux_test_server, which `just test` and CI start.
 package enum TestServer {
-    package static let host = String(address[..<colon])
-    package static let port = UInt16(address[address.index(after: colon)...])!
+    package static let host = "127.0.0.1"
+    package static let port: UInt16 = 2249
     package static let user = "test"
-
-    private static let address =
-        ProcessInfo.processInfo.environment["SSHADOW_LINUX_TEST_SERVER"]
-        ?? "127.0.0.1:2249"
-    private static let colon = address.lastIndex(of: ":")!
 
     package static var hostKey: SSHHostKey {
         get throws {

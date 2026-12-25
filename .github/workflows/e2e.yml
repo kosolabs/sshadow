@@ -11,16 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux-test-server:
-    name: Linux test server
-    uses: ./.github/workflows/linux-test-server.yml
-    permissions:
-      actions: read
-      contents: read
-      id-token: write
-    with:
-      until: E2E tests
-
   e2e:
     name: E2E tests
     runs-on: xcode-27
@@ -29,20 +19,12 @@ jobs:
     environment:
       name: sshadow-release
 
-    permissions:
-      contents: read
-      id-token: write
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
 
-    - name: Connect to the Linux test server
-      id: linux
-      uses: ./.github/actions/connect-linux-test-server
-      with:
-        oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
-        audience: ${{ vars.TS_AUDIENCE }}
+    - name: Start the Linux test server
+      run: ./ci_scripts/start_emulated_linux_test_server.sh
 
     - name: Install signing
       uses: ./.github/actions/install-signing
@@ -73,8 +55,11 @@ jobs:
     - name: Run e2e tests
       env:
         SSHADOW_APP: /Applications/SSHadow.app
-        SSHADOW_LINUX_TEST_SERVER: ${{ steps.linux.outputs.address }}
       run: uv run --directory e2e pytest -v
+
+    - name: Dump the Linux test server's console
+      if: always()
+      run: cat "$RUNNER_TEMP/linux-test-server/console.log"
 
     - name: Collect logs
       if: always()
