@@ -24,6 +24,8 @@ package actor Session {
         @Sendable (NSFileProviderItemIdentifier) async throws -> Void
 
     private static let staging = ".sshadow/uploads"
+    private static let minAgentRestartDelay: Duration = .seconds(1)
+    private static let maxAgentRestartDelay: Duration = .seconds(300)
 
     private let config: ConnectionConfig
     private let ssh: SSHClient
@@ -218,37 +220,60 @@ extension Session {
 // MARK: - Agent
 
 extension Session {
+    /// Runs the agent, and restarts it whenever it stops. An agent that can't
+    /// start the first time isn't tried again until the next connection.
     private func startAgent() {
         guard config.usesAgent else { return }
         agentTask = Task {
-            let agent: Agent
-            do {
-                agent = try await Agent.start(
-                    ssh: ssh,
-                    root: config.path(),
-                    install: agentInstall
-                )
-            } catch {
-                logger.notice("Agent unavailable, polling: \(config), \(error)")
-                return
-            }
-            self.agent = agent
-            logger.notice("Agent started: \(config)")
-            await noticeHandler(.agent(running: true))
-
-            for await event in agent.events {
-                switch event {
-                case .changed(let paths):
-                    await pollChanged(paths)
-                case .missed:
-                    logger.notice("Agent missed changes, polling: \(config)")
-                    schedule.requestPollAll(at: ContinuousClock.now)
+            guard var uptime = await runAgent() else { return }
+            var delay = Self.minAgentRestartDelay
+            while !Task.isCancelled {
+                if uptime >= Self.maxAgentRestartDelay {
+                    delay = Self.minAgentRestartDelay
                 }
+                logger.notice("Agent restarting in \(delay): \(config)")
+                do { try await Task.sleep(for: delay) } catch { return }
+                delay = min(delay * 2, Self.maxAgentRestartDelay)
+                uptime = await runAgent() ?? .zero
             }
-            guard !Task.isCancelled else { return }
+        }
+    }
+
+    /// Returns how long the agent ran, or nil if it couldn't start.
+    private func runAgent() async -> Duration? {
+        let agent: Agent
+        do {
+            agent = try await Agent.start(
+                ssh: ssh,
+                root: config.path(),
+                install: agentInstall,
+                heartbeat: .standard
+            )
+        } catch {
+            logger.notice("Agent unavailable, polling: \(config), \(error)")
+            return nil
+        }
+        let started = ContinuousClock.now
+        self.agent = agent
+        agentFolders = [:]
+        agentFoldersRevision = nil
+        logger.notice("Agent started: \(config)")
+        await noticeHandler(.agent(running: true))
+
+        for await event in agent.events {
+            switch event {
+            case .changed(let paths):
+                await pollChanged(paths)
+            case .missed:
+                logger.notice("Agent missed changes, polling: \(config)")
+                schedule.requestPollAll(at: ContinuousClock.now)
+            }
+        }
+        if !Task.isCancelled {
             self.agent = nil
             await noticeHandler(.agent(running: false))
         }
+        return ContinuousClock.now - started
     }
 
     private func pollChanged(_ paths: [String]) async {
@@ -1444,7 +1469,7 @@ extension Session {
                 await removeStaged(staged, kind: kind)
                 switch coreError(from: error, itemId: parentId) {
                 case CoreError.userCancelled, CoreError.serverUnreachable,
-                    CoreError.filenameCollision:
+                    CoreError.filenameCollision, CoreError.interrupted:
                     throw error
                 default:
                     logger.error("Failed to upload \(ref): \(error)")
@@ -2092,6 +2117,7 @@ extension Session {
         from error: any Error,
         itemId: NSFileProviderItemIdentifier
     ) -> any Error {
+        if error is Agent.Unanswered { return CoreError.interrupted }
         guard let error = error as? SSHError else { return error }
 
         switch error {

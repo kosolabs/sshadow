@@ -30,6 +30,15 @@ package struct AgentInstall: Sendable {
     static let app = AgentInstall(bundle: .main, serverDirectory: ".cache/sshadow")
 }
 
+/// How often to check that a running agent still answers, and how long to wait
+/// for the answer.
+package struct Heartbeat: Sendable {
+    let interval: Duration
+    let timeout: Duration
+
+    static let standard = Heartbeat(interval: .seconds(15), timeout: .seconds(30))
+}
+
 /// The SSHadow agent, running on the server over an SSH exec channel next to
 /// the SFTP channel.
 package final class Agent: Sendable {
@@ -84,21 +93,25 @@ package final class Agent: Sendable {
     private let channel: SSHChannel
     private let requests: Requests
     private let reader: Task<Void, Never>
+    private let monitor: Task<Void, Never>
 
     private init(
         events: AsyncStream<Event>,
         channel: SSHChannel,
         requests: Requests,
-        reader: Task<Void, Never>
+        reader: Task<Void, Never>,
+        monitor: Task<Void, Never>
     ) {
         self.events = events
         self.channel = channel
         self.requests = requests
         self.reader = reader
+        self.monitor = monitor
     }
 
     deinit {
         reader.cancel()
+        monitor.cancel()
     }
 }
 
@@ -110,7 +123,8 @@ extension Agent {
     static func start(
         ssh: SSHClient,
         root: String,
-        install: AgentInstall
+        install: AgentInstall,
+        heartbeat: Heartbeat
     ) async throws -> Agent {
         let platform = try await run("uname -sm", on: ssh).text
         let bundled = install.bundled.appending(
@@ -124,7 +138,7 @@ extension Agent {
         if try await !isInstalled(at: path, ssh: ssh) {
             try await installAgent(gzipped, at: path, ssh: ssh)
         }
-        return try await launch(path, root: root, ssh: ssh)
+        return try await launch(path, root: root, heartbeat: heartbeat, ssh: ssh)
     }
 
     private static func contentHash(_ data: Data) -> String {
@@ -173,6 +187,7 @@ extension Agent {
     private static func launch(
         _ path: String,
         root: String,
+        heartbeat: Heartbeat,
         ssh: SSHClient
     ) async throws -> Agent {
         let (hello, helloSent) = AsyncStream<Result<SSHChannel, any Error>>.makeStream()
@@ -207,14 +222,42 @@ extension Agent {
             helloSent.finish()
         }
         for await result in hello {
+            let channel = try result.get()
+            let monitor = Task {
+                await waitUntilUnresponsive(channel, requests: requests, heartbeat: heartbeat)
+                requests.stop()
+                eventSent.finish()
+                // Closing the channel would leave the reader waiting forever.
+                // This ends the agent, and that ends the reader.
+                try? await channel.sendEOF()
+            }
             return Agent(
                 events: events,
-                channel: try result.get(),
+                channel: channel,
                 requests: requests,
-                reader: reader
+                reader: reader,
+                monitor: monitor
             )
         }
         throw Unavailable.launchFailed("exited without a hello")
+    }
+
+    /// Also returns once the agent stops or the task is cancelled.
+    private static func waitUntilUnresponsive(
+        _ channel: SSHChannel,
+        requests: Requests,
+        heartbeat: Heartbeat
+    ) async {
+        while (try? await Task.sleep(for: heartbeat.interval)) != nil {
+            let expiry = Task {
+                try await Task.sleep(for: heartbeat.timeout)
+                logger.notice("Agent didn't answer within \(heartbeat.timeout)")
+                requests.stop()
+            }
+            defer { expiry.cancel() }
+            let response = try? await requests.send(over: channel) { Request.Ping(id: $0) }
+            guard response != nil else { return }
+        }
     }
 
     private static func checkHello(_ line: Data?, channel: SSHChannel) async throws {
@@ -294,6 +337,11 @@ private enum Request {
         var op = "swap"
         let a: String
         let b: String
+    }
+
+    struct Ping: Encodable {
+        let id: UInt64
+        var op = "ping"
     }
 
     struct Watch: Encodable {

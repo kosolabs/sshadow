@@ -21,6 +21,8 @@ pub enum Op {
         a: String,
         b: String,
     },
+    /// Shows that both sides are still there.
+    Ping,
     /// Replaces the folders being watched. "" is the root.
     Watch {
         paths: Vec<String>,
@@ -44,7 +46,7 @@ pub enum Outcome {
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum Reply {
-    Swapped,
+    Done,
     Watching { unwatched: Vec<String> },
 }
 

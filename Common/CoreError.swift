@@ -16,6 +16,8 @@ public enum CoreError: Message, PrettyDescribable, Error {
     case featureUnsupported
     case ignored
     case cannotSynchronize
+    /// File Provider retries this by itself, unlike `cannotSynchronize`.
+    case interrupted
     case unknown(domain: String, code: Int, message: String)
 
     public static var itemNotFound: CoreError {
