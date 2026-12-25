@@ -79,7 +79,12 @@ struct AgentTests {
         )
 
         let error = await #expect(throws: Agent.Unavailable.self) {
-            try await Agent.start(ssh: ssh, root: sandbox.config.path(), install: install)
+            try await Agent.start(
+                ssh: ssh,
+                root: sandbox.config.path(),
+                install: install,
+                heartbeat: .standard
+            )
         }
 
         guard case .unsupportedPlatform(let platform) = error else {
@@ -95,6 +100,64 @@ struct AgentTests {
 
         let session = try await startSession(in: sandbox)
 
+        await session.close()
+    }
+}
+
+struct AgentRecoveryTests {
+    @Test func answeringAgentKeepsRunning() async throws {
+        let sandbox = try await TestSandbox()
+        let ssh = try await connect(sandbox)
+        let agent = try await start(
+            sandbox,
+            ssh: ssh,
+            heartbeat: Heartbeat(interval: .milliseconds(50), timeout: .seconds(2))
+        )
+
+        try await Task.sleep(for: .seconds(3))
+
+        #expect(try await agent.watch([""]) == [])
+        await ssh.close()
+    }
+
+    @Test(.timeLimit(.minutes(1))) func agentThatDoesNotAnswerIsStopped() async throws {
+        let sandbox = try await TestSandbox()
+        try await wrapAgent(in: sandbox, with: "echo '{\"protocol\":1}'\nexec sleep 300")
+        let ssh = try await connect(sandbox)
+        let agent = try await start(
+            sandbox,
+            ssh: ssh,
+            heartbeat: Heartbeat(interval: .milliseconds(50), timeout: .milliseconds(500))
+        )
+
+        for await _ in agent.events {}
+
+        #expect(try await agent.watch([""]) == [""])
+        await ssh.close()
+    }
+
+    @Test func sessionRestartsAnAgentThatStopped() async throws {
+        let sandbox = try await TestSandbox()
+        sandbox.poll = AgentWatchTests.neverDue
+        let runs = "\(sandbox.agentInstall.serverDirectory)/.runs"
+        try await wrapAgent(
+            in: sandbox,
+            with: """
+                echo run >>\(runs)
+                case $(wc -l <\(runs)) in
+                1) echo '{"protocol":1}' ;;
+                2) echo "can't start" ;;
+                *) exec "$AGENT" "$1" ;;
+                esac
+                """
+        )
+        let session = try await startSession(in: sandbox)
+        try await sandbox.createFile(at: "watching.txt")
+        await expect(eventually: { await has("watching.txt", in: session) })
+
+        try await sandbox.createFile(at: "new.txt")
+
+        await expect(eventually: { await has("new.txt", in: session) })
         await session.close()
     }
 }
@@ -197,7 +260,7 @@ struct AgentUploadTests {
         )
         let session = try await startSession(in: sandbox)
 
-        await #expect(throws: CoreError.cannotSynchronize) {
+        await #expect(throws: CoreError.interrupted) {
             try await edit("notes.txt", to: "mac", in: session, of: sandbox)
         }
 
@@ -208,7 +271,7 @@ struct AgentUploadTests {
 
 struct AgentWatchTests {
     /// Never due, so only the agent can find changes.
-    private static let neverDue = PollSettings(
+    fileprivate static let neverDue = PollSettings(
         interval: .seconds(86_400),
         idleThreshold: .seconds(86_400),
         watchedInterval: .seconds(86_400),
@@ -362,11 +425,16 @@ private func connect(_ sandbox: TestSandbox) async throws -> SSHClient {
     return ssh
 }
 
-private func start(_ sandbox: TestSandbox, ssh: SSHClient) async throws -> Agent {
+private func start(
+    _ sandbox: TestSandbox,
+    ssh: SSHClient,
+    heartbeat: Heartbeat = .standard
+) async throws -> Agent {
     try await Agent.start(
         ssh: ssh,
         root: sandbox.config.path(),
-        install: sandbox.agentInstall
+        install: sandbox.agentInstall,
+        heartbeat: heartbeat
     )
 }
 

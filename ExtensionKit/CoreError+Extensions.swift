@@ -28,6 +28,8 @@ extension CoreError {
             NSFileProviderError(.excludedFromSync)
         case .cannotSynchronize:
             NSFileProviderError(.cannotSynchronize)
+        case .interrupted:
+            CocoaError(.xpcConnectionReplyInvalid)
         case .unknown(let domain, let code, let message):
             NSError(
                 domain: domain,
