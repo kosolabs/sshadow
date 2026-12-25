@@ -28,7 +28,7 @@ jobs:
 
   tests:
     name: Tests
-    runs-on: xcode-27
+    runs-on: ${{ vars.USE_MAC && 'shad-macos' || 'xcode-27' }}
 
     steps:
     - name: Checkout code
