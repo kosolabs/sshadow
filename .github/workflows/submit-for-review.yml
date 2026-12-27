@@ -34,7 +34,7 @@ jobs:
         fetch-depth: 0 # The release commit's message holds the What's New text.
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.4.0
+      uses: astral-sh/setup-uv@v10.4.2
 
     - name: Submit the tag's build for review
       env:
