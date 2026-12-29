@@ -10,7 +10,7 @@ permissions:
 jobs:
   tests:
     name: Agent tests
-    runs-on: ${{ vars.USE_STANDBY_RUNNERS && 'standby-linux' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_LINUX_STANDBY_RUNNERS && 'standby-linux' || 'ubuntu-latest' }}
     defaults:
       run:
         working-directory: agent

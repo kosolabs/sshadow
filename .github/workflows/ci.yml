@@ -12,7 +12,7 @@ concurrency:
 jobs:
   lint:
     name: Lint
-    runs-on: ${{ vars.USE_STANDBY_RUNNERS && 'standby-linux' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_LINUX_STANDBY_RUNNERS && 'standby-linux' || 'ubuntu-latest' }}
 
     steps:
     - name: Checkout code
@@ -28,7 +28,7 @@ jobs:
 
   tests:
     name: Tests
-    runs-on: ${{ vars.USE_STANDBY_RUNNERS && 'standby-macos' || 'xcode-27' }}
+    runs-on: ${{ vars.USE_MAC_STANDBY_RUNNERS && 'standby-macos' || 'xcode-27' }}
 
     steps:
     - name: Checkout code
