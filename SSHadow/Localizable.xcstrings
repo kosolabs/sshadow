@@ -209,7 +209,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "« %@ » et ses fichiers téléchargés seront supprimés de ce Mac. Les fichiers qui ne se trouvent que sur ce Mac, comme les fichiers ignorés, seront déplacés dans un dossier et affichés dans le Finder. Les fichiers sur le serveur ne sont pas affectés."
           }
         },
@@ -231,7 +231,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "(facultatif)"
           }
         },
@@ -253,7 +253,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ (par défaut)"
           }
         },
@@ -281,7 +281,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@. Reconnexion dans %2$lld s…"
           }
         },
@@ -303,7 +303,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@. Reconnexion…"
           }
         },
@@ -325,7 +325,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@/s"
           }
         },
@@ -362,13 +362,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld annulé"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld annulés"
                 }
               }
@@ -426,13 +426,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld événement"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld événements"
                 }
               }
@@ -472,13 +472,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld terminé"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld terminés"
                 }
               }
@@ -503,7 +503,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%lld."
           }
         },
@@ -525,7 +525,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "22 (par défaut)"
           }
         },
@@ -547,7 +547,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Une copie ouverte depuis Téléchargements ou une image disque synchronise vos dossiers à la place de celle-ci. SSHadow ne peut donc pas les synchroniser."
           }
         },
@@ -569,7 +569,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "À propos de SSHadow"
           }
         },
@@ -591,7 +591,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ajouter une connexion"
           }
         },
@@ -613,7 +613,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ajouter un fichier d’exclusion"
           }
         },
@@ -635,7 +635,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ajouter votre première connexion"
           }
         },
@@ -657,7 +657,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Avancé"
           }
         },
@@ -679,8 +679,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Autorisez SSHadow dans les éléments d’ouverture pour terminer l’activation de cette option."
+            "state" : "translated",
+            "value" : "Autorisez SSHadow dans les réglages « Ouverture et extensions » pour terminer l’activation de cette option."
           }
         },
         "ja" : {
@@ -701,7 +701,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Authentification"
           }
         },
@@ -723,7 +723,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Échec de l’authentification"
           }
         },
@@ -745,7 +745,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Build %@"
           }
         },
@@ -767,7 +767,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexion impossible"
           }
         },
@@ -789,7 +789,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Annuler"
           }
         },
@@ -811,7 +811,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Annuler la connexion"
           }
         },
@@ -833,7 +833,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Annulée"
           }
         },
@@ -855,7 +855,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Catégories"
           }
         },
@@ -877,7 +877,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Modifiez le filtre pour afficher plus d’événements."
           }
         },
@@ -899,7 +899,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les modifications s’appliquent au prochain démarrage d’une connexion. Pour les appliquer maintenant, désactivez puis réactivez la connexion dans Connexions."
           }
         },
@@ -921,7 +921,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les modifications apportées sur le serveur apparaissent lorsque vous choisissez « Rechercher les modifications distantes » dans la barre des menus."
           }
         },
@@ -943,7 +943,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Rechercher les modifications distantes"
           }
         },
@@ -965,7 +965,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "« Rechercher les modifications distantes » est réglé sur « Manuellement » dans Général : SSHadow ne vérifie donc rien de lui-même."
           }
         },
@@ -987,8 +987,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vérifier les dossiers ouverts toutes les"
+            "state" : "translated",
+            "value" : "Fréquence de vérification des dossiers ouverts"
           }
         },
         "ja" : {
@@ -1009,7 +1009,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Choisir les événements à afficher"
           }
         },
@@ -1031,7 +1031,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Effacer"
           }
         },
@@ -1053,7 +1053,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Effacer la clé privée sélectionnée"
           }
         },
@@ -1075,7 +1075,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Effacer l’état"
           }
         },
@@ -1097,7 +1097,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Effacer le journal des événements"
           }
         },
@@ -1119,7 +1119,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cliquez sur « Activer » dans le Finder"
           }
         },
@@ -1141,7 +1141,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connectée"
           }
         },
@@ -1163,7 +1163,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexion…"
           }
         },
@@ -1185,7 +1185,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexion"
           }
         },
@@ -1207,7 +1207,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexion perdue"
           }
         },
@@ -1229,7 +1229,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexion refusée"
           }
         },
@@ -1251,7 +1251,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Délai de connexion dépassé"
           }
         },
@@ -1273,7 +1273,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Délai de connexion"
           }
         },
@@ -1295,7 +1295,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexions"
           }
         },
@@ -1317,7 +1317,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les connexions utilisent ces fichiers, sauf si elles personnalisent les leurs."
           }
         },
@@ -1339,7 +1339,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Connexions…"
           }
         },
@@ -1361,7 +1361,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier"
           }
         },
@@ -1383,7 +1383,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier tous les événements affichés dans le presse-papiers"
           }
         },
@@ -1405,7 +1405,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier la commande"
           }
         },
@@ -1427,7 +1427,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier le chemin"
           }
         },
@@ -1449,7 +1449,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier la commande SSH"
           }
         },
@@ -1471,7 +1471,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Copier les événements sélectionnés dans le presse-papiers"
           }
         },
@@ -1493,7 +1493,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Personnaliser les fichiers d’exclusion"
           }
         },
@@ -1515,7 +1515,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Désélectionner tous les événements"
           }
         },
@@ -1537,7 +1537,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Diagnostic"
           }
         },
@@ -1559,7 +1559,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Désactivez ou suspendez cette connexion pour modifier ses réglages."
           }
         },
@@ -1581,7 +1581,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Désactivée"
           }
         },
@@ -1603,7 +1603,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Déconnexion…"
           }
         },
@@ -1625,7 +1625,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nom affiché"
           }
         },
@@ -1680,13 +1680,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "Téléchargement de %lld élément"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "Téléchargement de %lld éléments"
                 }
               }
@@ -1711,7 +1711,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Modifier"
           }
         },
@@ -1733,7 +1733,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Modifier la connexion"
           }
         },
@@ -1755,7 +1755,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Modifier la connexion…"
           }
         },
@@ -1777,7 +1777,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Activée"
           }
         },
@@ -1799,7 +1799,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Erreur"
           }
         },
@@ -1821,7 +1821,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Journal des événements"
           }
         },
@@ -1843,7 +1843,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les événements apparaîtront ici au fur et à mesure."
           }
         },
@@ -1865,7 +1865,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Toutes les %@"
           }
         },
@@ -1887,7 +1887,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Toutes les %@ (par défaut)"
           }
         },
@@ -1909,7 +1909,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fichier"
           }
         },
@@ -1931,7 +1931,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nom du fichier"
           }
         },
@@ -1953,7 +1953,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Filtrer"
           }
         },
@@ -1975,7 +1975,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les dossiers ouverts dans le Finder sont vérifiés plus souvent que les autres. Les vérifications sont suspendues lorsque le Mac n’a enregistré aucune activité du clavier ou de la souris pendant la durée indiquée, et reprennent à votre retour."
           }
         },
@@ -1997,7 +1997,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Général"
           }
         },
@@ -2019,7 +2019,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La clé d’hôte a changé"
           }
         },
@@ -2041,7 +2041,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hôte inaccessible"
           }
         },
@@ -2063,7 +2063,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nom d’hôte"
           }
         },
@@ -2085,7 +2085,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le nom d’hôte est requis."
           }
         },
@@ -2107,7 +2107,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fréquence à laquelle SSHadow recherche les modifications apportées sur le serveur. Les dossiers ouverts dans le Finder sont vérifiés plus souvent."
           }
         },
@@ -2129,7 +2129,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Comment résoudre le problème…"
           }
         },
@@ -2151,7 +2151,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Si vous n’avez pas besoin de l’autre copie, placez-la dans la Corbeille."
           }
         },
@@ -2173,7 +2173,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les noms des fichiers d’exclusion ne peuvent pas être vides ni contenir de barres obliques."
           }
         },
@@ -2195,7 +2195,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fichiers d’exclusion"
           }
         },
@@ -2217,7 +2217,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Info"
           }
         },
@@ -2239,7 +2239,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Clé privée non valide"
           }
         },
@@ -2261,7 +2261,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Niveaux"
           }
         },
@@ -2283,7 +2283,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "macOS n’a pas autorisé SSHadow à accéder à la partie de l’app qui synchronise vos fichiers."
           }
         },
@@ -2305,7 +2305,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Conçu avec %@ par Koso Labs"
           }
         },
@@ -2327,7 +2327,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Manuellement"
           }
         },
@@ -2349,7 +2349,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Délai maximal de reconnexion"
           }
         },
@@ -2371,7 +2371,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Méthode"
           }
         },
@@ -2393,7 +2393,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Montez un répertoire distant dans le Finder via SSH."
           }
         },
@@ -2415,7 +2415,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nouvelle connexion"
           }
         },
@@ -2443,7 +2443,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Les %1$lld événements les plus récents sur %2$lld"
           }
         },
@@ -2465,7 +2465,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucun transfert en cours"
           }
         },
@@ -2487,7 +2487,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucune connexion"
           }
         },
@@ -2509,7 +2509,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucun événement"
           }
         },
@@ -2531,7 +2531,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucun nom d’hôte"
           }
         },
@@ -2553,7 +2553,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucun événement correspondant"
           }
         },
@@ -2575,7 +2575,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aucune (Tailscale SSH)"
           }
         },
@@ -2597,7 +2597,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Rien ne sera ignoré."
           }
         },
@@ -2619,7 +2619,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Avis"
           }
         },
@@ -2641,7 +2641,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Ouvrir à l’ouverture de session"
           }
         },
@@ -2663,8 +2663,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ouvrir les éléments d’ouverture…"
+            "state" : "translated",
+            "value" : "Afficher les éléments d’ouverture…"
           }
         },
         "ja" : {
@@ -2685,7 +2685,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Autre : %@"
           }
         },
@@ -2707,7 +2707,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Phrase de passe"
           }
         },
@@ -2729,7 +2729,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mot de passe"
           }
         },
@@ -2751,7 +2751,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le mot de passe est requis."
           }
         },
@@ -2773,7 +2773,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suspendre"
           }
         },
@@ -2795,7 +2795,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suspendre la connexion"
           }
         },
@@ -2817,7 +2817,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suspendre la vérification des dossiers ouverts après"
           }
         },
@@ -2839,7 +2839,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suspendre la recherche de modifications distantes après"
           }
         },
@@ -2861,7 +2861,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Suspendue"
           }
         },
@@ -2883,7 +2883,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Port"
           }
         },
@@ -2905,7 +2905,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Clé privée"
           }
         },
@@ -2927,7 +2927,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La clé privée n’est pas valide ou la phrase de passe est incorrecte."
           }
         },
@@ -2949,7 +2949,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La clé privée est requise."
           }
         },
@@ -2971,7 +2971,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Quitter SSHadow"
           }
         },
@@ -2993,7 +2993,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Reconnecter"
           }
         },
@@ -3015,7 +3015,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Chemin distant"
           }
         },
@@ -3037,7 +3037,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le chemin distant n’existe pas"
           }
         },
@@ -3059,7 +3059,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le chemin distant n’est pas un répertoire"
           }
         },
@@ -3081,7 +3081,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Supprimer"
           }
         },
@@ -3103,7 +3103,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Supprimer la connexion"
           }
         },
@@ -3125,7 +3125,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Supprimer la connexion ?"
           }
         },
@@ -3147,7 +3147,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Supprimer le fichier d’exclusion"
           }
         },
@@ -3169,7 +3169,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Signaler un problème"
           }
         },
@@ -3191,7 +3191,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Requis"
           }
         },
@@ -3213,7 +3213,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Reprendre la connexion"
           }
         },
@@ -3235,7 +3235,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Reprenez la connexion depuis le menu SSHadow."
           }
         },
@@ -3257,7 +3257,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Exécutez cette commande dans Terminal :"
           }
         },
@@ -3279,7 +3279,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Rechercher"
           }
         },
@@ -3301,7 +3301,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sélectionnez une connexion"
           }
         },
@@ -3323,7 +3323,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tout sélectionner"
           }
         },
@@ -3345,7 +3345,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sélectionner tous les événements affichés"
           }
         },
@@ -3367,7 +3367,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tout désélectionner"
           }
         },
@@ -3389,7 +3389,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sélectionner une clé privée…"
           }
         },
@@ -3411,7 +3411,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Réglages…"
           }
         },
@@ -3433,7 +3433,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Afficher dans le Finder"
           }
         },
@@ -3455,7 +3455,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "SSHadow ne parvient pas à se connecter à son extension"
           }
         },
@@ -3477,7 +3477,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "SSHadow ne parvient pas à se connecter à son extension"
           }
         },
@@ -3499,8 +3499,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SSHadow recherchera ces fichiers dans chaque dossier et ignorera les éléments correspondant à leurs motifs. En cas de désaccord entre fichiers, celui situé le plus bas dans la liste l’emporte. Les fichiers d’exclusion utilisent la [syntaxe gitignore](https://git-scm.com/docs/gitignore#_pattern_format)."
+            "state" : "translated",
+            "value" : "SSHadow recherchera ces fichiers dans chaque dossier et ignorera les éléments correspondant à leurs motifs. Si plusieurs fichiers se contredisent, celui situé le plus bas dans la liste l’emporte. Les fichiers d’exclusion utilisent la [syntaxe gitignore](https://git-scm.com/docs/gitignore#_pattern_format)."
           }
         },
         "ja" : {
@@ -3521,7 +3521,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "SSHadow recherchera ce fichier dans chaque dossier et ignorera les éléments correspondant à ses motifs. Les fichiers d’exclusion utilisent la [syntaxe gitignore](https://git-scm.com/docs/gitignore#_pattern_format)."
           }
         },
@@ -3543,7 +3543,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "État"
           }
         },
@@ -3565,7 +3565,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Synchronisation"
           }
         },
@@ -3587,7 +3587,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La copie située dans %@ synchronise vos dossiers à la place de celle-ci. SSHadow ne peut donc pas les synchroniser."
           }
         },
@@ -3609,7 +3609,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le fichier sélectionné n’est pas une clé privée lisible."
           }
         },
@@ -3637,7 +3637,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Le serveur %1$@ s’est identifié avec une clé différente de la précédente. Cela se produit lorsque le serveur est réinstallé ou que ses clés sont régénérées, mais cela peut aussi signifier que quelqu’un intercepte la connexion. Ne faites confiance à la nouvelle clé que si vous attendiez ce changement.\n\nEmpreinte de la nouvelle clé :\n%2$@"
           }
         },
@@ -3659,7 +3659,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "La clé d’hôte du serveur n’a pas encore été vérifiée."
           }
         },
@@ -3681,8 +3681,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Le délai correspond au temps pendant lequel SSHadow attend la réponse d’un serveur, lors de la connexion comme avant de considérer une connexion qui ne répond plus comme perdue. Lorsqu’une connexion est interrompue, SSHadow réessaie avec des délais croissants, jusqu’au maximum."
+            "state" : "translated",
+            "value" : "Le délai de connexion correspond au temps pendant lequel SSHadow attend la réponse d’un serveur, que ce soit à la connexion ou avant de considérer comme perdue une connexion qui ne répond plus. Après une interruption, SSHadow tente de se reconnecter à intervalles croissants, jusqu’au délai maximal."
           }
         },
         "ja" : {
@@ -3703,7 +3703,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Il s’agit des réglages par défaut de SSHadow."
           }
         },
@@ -3725,7 +3725,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Il s’agit des réglages par défaut définis dans Réglages."
           }
         },
@@ -3747,7 +3747,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cette clé privée nécessite une phrase de passe."
           }
         },
@@ -3769,7 +3769,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Cette commande redémarre la partie de macOS qui synchronise les fichiers, ce qui interrompt brièvement des apps comme iCloud Drive."
           }
         },
@@ -3791,7 +3791,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Transferts"
           }
         },
@@ -3813,7 +3813,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Faire confiance et reconnecter"
           }
         },
@@ -3835,7 +3835,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Faire confiance à la nouvelle clé…"
           }
         },
@@ -3857,7 +3857,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Faire confiance à la nouvelle clé d’hôte ?"
           }
         },
@@ -3879,7 +3879,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hôte inconnu"
           }
         },
@@ -3934,13 +3934,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "Envoi de %lld élément"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "Envoi de %lld éléments"
                 }
               }
@@ -3965,7 +3965,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nom d’utilisateur"
           }
         },
@@ -3987,7 +3987,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Version %@"
           }
         },
@@ -4009,7 +4009,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Avertissement"
           }
         },

@@ -12,8 +12,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Il sera supprimé du serveur et conservé uniquement à l’emplacement de destination."
+            "state" : "translated",
+            "value" : "L’élément sera supprimé du serveur et conservé uniquement à l’emplacement de destination."
           }
         },
         "ja" : {
@@ -35,7 +35,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Déplacer"
           }
         },
@@ -58,7 +58,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Retirer %@ éléments du serveur ?"
           }
         },
@@ -81,7 +81,7 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Retirer « %@ » du serveur ?"
           }
         },
@@ -104,8 +104,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ils seront supprimés du serveur et conservés uniquement à l’emplacement de destination."
+            "state" : "translated",
+            "value" : "Les éléments seront supprimés du serveur et conservés uniquement à l’emplacement de destination."
           }
         },
         "ja" : {
