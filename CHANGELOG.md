@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.9.0](https://github.com/kosolabs/sshadow/compare/v1.8.0...v1.9.0) (2026-12-31)
+
+
+### Features
+
+* install and start the server agent after connecting ([#561](https://github.com/kosolabs/sshadow/issues/561)) ([c3b53d8](https://github.com/kosolabs/sshadow/commit/c3b53d83d22862206c54173141c164fff3b70c5e))
+* keep server changes made while an edit uploads ([#567](https://github.com/kosolabs/sshadow/issues/567)) ([1c71e2f](https://github.com/kosolabs/sshadow/commit/1c71e2f504c228b29652fd8bcf27e9674ffebbfc))
+* let the server agent watch folders ([#570](https://github.com/kosolabs/sshadow/issues/570)) ([d5d387f](https://github.com/kosolabs/sshadow/commit/d5d387f6c9ac43a743cddffcce4a71ef0a3297b0))
+* remove old server agents from the server ([#569](https://github.com/kosolabs/sshadow/issues/569)) ([ad5ba76](https://github.com/kosolabs/sshadow/commit/ad5ba76bff167ce24d830f472544475fe2239115))
+* restart the server agent when it stops or hangs ([#582](https://github.com/kosolabs/sshadow/issues/582)) ([a449984](https://github.com/kosolabs/sshadow/commit/a449984f6bd3b9a9362652de11c17bb81fd063ae))
+* say when the server agent is unavailable, and log why ([#595](https://github.com/kosolabs/sshadow/issues/595)) ([daa5658](https://github.com/kosolabs/sshadow/commit/daa5658a18c850bcfe750ccadfaeab32f5c04ef3))
+* show connections in blue while the server agent runs ([#564](https://github.com/kosolabs/sshadow/issues/564)) ([6a409a9](https://github.com/kosolabs/sshadow/commit/6a409a9c4e2a8becaa5a82ac5f5f1705eb1da0bf))
+* show server changes right away while the agent runs ([#571](https://github.com/kosolabs/sshadow/issues/571)) ([d9aea15](https://github.com/kosolabs/sshadow/commit/d9aea1590adc48753d719bb1b47dce6ebc14610d))
+* turn the server agent on for every connection in Settings ([#562](https://github.com/kosolabs/sshadow/issues/562)) ([f9eba59](https://github.com/kosolabs/sshadow/commit/f9eba598c6878b6a2c77f2d0e5d4b47cee20557e))
+
+
+### Bug Fixes
+
+* empty the Event Log window when it is cleared ([#590](https://github.com/kosolabs/sshadow/issues/590)) ([1c7cab6](https://github.com/kosolabs/sshadow/commit/1c7cab63b0e27913a23ba4e345af37b9cd092da7))
+* improve the French translation after a native review ([#593](https://github.com/kosolabs/sshadow/issues/593)) ([73e438f](https://github.com/kosolabs/sshadow/commit/73e438f0b2e49a817adb92c133e0a78ffe0a77c8))
+* improve the Japanese translation after a native review ([#592](https://github.com/kosolabs/sshadow/issues/592)) ([18cebe6](https://github.com/kosolabs/sshadow/commit/18cebe61a1b966e41530e3cb840b256a20d98f63))
+
+
+### Performance Improvements
+
+* keep the Event Log responsive while events arrive ([#589](https://github.com/kosolabs/sshadow/issues/589)) ([f96cc3d](https://github.com/kosolabs/sshadow/commit/f96cc3d7bfa9f558a3dd76681c7e6856f3fafa65))
+
 ## [1.8.0](https://github.com/kosolabs/sshadow/compare/v1.7.0...v1.8.0) (2026-12-12)
 
 
