@@ -9,13 +9,19 @@ import os
 @testable import CoreKit
 
 struct AgentTests {
-    @Test func startInstallsTheAgentAndReadsItsHello() async throws {
+    @Test func startInstallsTheAgentOnce() async throws {
         let sandbox = try await TestSandbox()
         let ssh = try await connect(sandbox)
 
-        _ = try await start(sandbox, ssh: ssh)
+        let installs = OSAllocatedUnfairLock<[String]>(initialState: [])
+        for _ in 1...2 {
+            _ = try await start(sandbox, ssh: ssh) { path in
+                installs.withLock { $0.append(path) }
+            }
+        }
 
-        #expect(try await installed(in: sandbox).count == 1)
+        #expect(try await installed(in: sandbox) == installs.withLock { $0 })
+        #expect(installs.withLock { $0.count } == 1)
         await ssh.close()
     }
 
@@ -83,7 +89,8 @@ struct AgentTests {
                 ssh: ssh,
                 root: sandbox.config.path(),
                 install: install,
-                heartbeat: .standard
+                heartbeat: .standard,
+                onInstall: { _ in }
             )
         }
 
@@ -151,13 +158,57 @@ struct AgentRecoveryTests {
                 esac
                 """
         )
-        let session = try await startSession(in: sandbox)
+        let notices = OSAllocatedUnfairLock<[Session.Notice]>(initialState: [])
+        let session = try await startSession(in: sandbox) { notice in
+            notices.withLock { $0.append(notice) }
+        }
         try await sandbox.createFile(at: "watching.txt")
         await expect(eventually: { await has("watching.txt", in: session) })
 
         try await sandbox.createFile(at: "new.txt")
 
         await expect(eventually: { await has("new.txt", in: session) })
+        #expect(
+            notices.withLock { $0 } == [
+                .agent(.running), .agent(.stopped),
+                .agent(
+                    .unavailable(
+                        reason: "Couldn't start the agent: unexpected hello: can't start"
+                    )
+                ),
+                .agent(.running),
+            ]
+        )
+        await session.close()
+    }
+
+    @Test func agentEndedByALostConnectionIsNotReported() async throws {
+        let sandbox = try await TestSandbox()
+        try await wrapAgent(
+            in: sandbox,
+            with: """
+                echo '{"protocol":1}'
+                sleep 1
+                pid=$$
+                until grep -q '^sshd' /proc/$pid/comm; do
+                    pid=$(awk '/^PPid:/ {print $2}' /proc/$pid/status)
+                done
+                kill $pid
+                """
+        )
+        let notices = OSAllocatedUnfairLock<[Session.Notice]>(initialState: [])
+
+        let session = try await startSession(in: sandbox) { notice in
+            notices.withLock { $0.append(notice) }
+        }
+
+        await expect(eventually: {
+            notices.withLock { $0 }.contains {
+                if case .connectionLost = $0 { true } else { false }
+            }
+        })
+        try await Task.sleep(for: .seconds(2))
+        #expect(!notices.withLock { $0 }.contains(.agent(.stopped)))
         await session.close()
     }
 }
@@ -367,12 +418,16 @@ private func lastWatched(_ requests: String, in sandbox: TestSandbox) async -> [
 }
 
 /// Opens a session and waits until its agent runs.
-private func startSession(in sandbox: TestSandbox) async throws -> Session {
+private func startSession(
+    in sandbox: TestSandbox,
+    onNotice: @escaping @Sendable (Session.Notice) -> Void = { _ in }
+) async throws -> Session {
     sandbox.usesAgent = true
     let running = OSAllocatedUnfairLock(initialState: false)
     let provider = try await sandbox.sessionProvider()
     let session = try await provider(try sandbox.config) { notice in
-        if case .agent(running: true) = notice {
+        onNotice(notice)
+        if notice == .agent(.running) {
             running.withLock { $0 = true }
         }
     }
@@ -428,13 +483,15 @@ private func connect(_ sandbox: TestSandbox) async throws -> SSHClient {
 private func start(
     _ sandbox: TestSandbox,
     ssh: SSHClient,
-    heartbeat: Heartbeat = .standard
+    heartbeat: Heartbeat = .standard,
+    onInstall: @Sendable (String) async -> Void = { _ in }
 ) async throws -> Agent {
     try await Agent.start(
         ssh: ssh,
         root: sandbox.config.path(),
         install: sandbox.agentInstall,
-        heartbeat: heartbeat
+        heartbeat: heartbeat,
+        onInstall: onInstall
     )
 }
 

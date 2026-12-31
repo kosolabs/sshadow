@@ -9,9 +9,16 @@ private let logger = Logger(category: "Session")
 
 package actor Session {
     /// What a session tells its supervisor as it runs.
-    package enum Notice: Sendable {
+    package enum Notice: Sendable, Equatable {
         case connectionLost(ConnectionError)
-        case agent(running: Bool)
+        case agent(AgentNotice)
+    }
+
+    package enum AgentNotice: Sendable, Equatable {
+        case installed(path: String)
+        case running
+        case unavailable(reason: String)
+        case stopped
     }
 
     package typealias Provider =
@@ -247,10 +254,14 @@ extension Session {
                 ssh: ssh,
                 root: config.path(),
                 install: agentInstall,
-                heartbeat: .standard
+                heartbeat: .standard,
+                onInstall: { [noticeHandler] path in
+                    await noticeHandler(.agent(.installed(path: path)))
+                }
             )
         } catch {
             logger.notice("Agent unavailable, polling: \(config), \(error)")
+            await reportAgentFailure(.unavailable(reason: error.localizedDescription))
             return nil
         }
         let started = ContinuousClock.now
@@ -258,7 +269,7 @@ extension Session {
         agentFolders = [:]
         agentFoldersRevision = nil
         logger.notice("Agent started: \(config)")
-        await noticeHandler(.agent(running: true))
+        await noticeHandler(.agent(.running))
 
         for await event in agent.events {
             switch event {
@@ -269,11 +280,28 @@ extension Session {
                 schedule.requestPollAll(at: ContinuousClock.now)
             }
         }
+        let uptime = ContinuousClock.now - started
         if !Task.isCancelled {
             self.agent = nil
-            await noticeHandler(.agent(running: false))
+            await reportAgentFailure(.stopped)
         }
-        return ContinuousClock.now - started
+        return uptime
+    }
+
+    /// Losing the connection also ends the agent, so this first checks that the
+    /// server still answers. If it doesn't, `perform` reports that instead.
+    private func reportAgentFailure(_ notice: AgentNotice) async {
+        do {
+            _ = try await perform(with: .rootContainer) {
+                try await sftp.attributes(at: config.path(), followSymlinks: true)
+            }
+        } catch CoreError.serverUnreachable {
+            return
+        } catch {
+            logger.debug("Server answered with an error: \(error)")
+        }
+        guard !Task.isCancelled else { return }
+        await noticeHandler(.agent(notice))
     }
 
     private func pollChanged(_ paths: [String]) async {
