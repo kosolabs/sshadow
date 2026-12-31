@@ -279,7 +279,7 @@ struct SessionSupervisorTests {
         // makes it retry them straight away.
         #expect(await ext.calls == [.resume, .retryUnreachable])
         #expect(await xpc.calls == [.broker, .ready])
-        #expect(await supervisor.status == .online(agent: false))
+        #expect(await supervisor.status == .online(agent: .idle))
 
         await supervisor.disable()
     }
@@ -300,16 +300,65 @@ struct SessionSupervisorTests {
         try await supervisor.connect(config: try sandbox.config)
         let handler = try #require(await provider.capturedHandler)
 
-        await handler(.agent(running: true))
-        await handler(.agent(running: false))
+        await handler(.agent(.running))
+        await handler(.agent(.stopped))
 
         #expect(
             spy.statuses == [
-                .connecting, .online(agent: false), .online(agent: true),
-                .online(agent: false),
+                .connecting, .online(agent: .idle), .online(agent: .running),
+                .online(agent: .unavailable),
             ]
         )
 
+        await supervisor.disable()
+    }
+
+    @Test func agentFailuresAreLoggedOnceAcrossReconnects() async throws {
+        let sandbox = try await TestSandbox()
+        sandbox.usesAgent = true
+        let config = try sandbox.config
+        let session = try await sandbox.sessionProvider()
+        let provider = SpySessionProvider(
+            base: { config, _ async throws(ConnectionError) in
+                try await session(config, { _ in })
+            }
+        )
+        let supervisor = SessionSupervisor(
+            domain: sandbox.domain,
+            initialBackoff: .milliseconds(1),
+            openSession: provider.provider(),
+            xpc: SpyXPCBroker(),
+            ext: SpyExtensionController(),
+            events: sandbox.events,
+            onStatusChange: { _ in }
+        )
+        try await supervisor.connect(config: config)
+        let first = try #require(await provider.capturedHandler)
+        await first(.agent(.installed(path: "agent-1")))
+        await first(.agent(.running))
+        await first(.agent(.unavailable(reason: "a")))
+        await first(.connectionLost(.connectionRefused))
+        try await waitUntilOnline(supervisor)
+        let second = try #require(await provider.capturedHandler)
+
+        await second(.agent(.unavailable(reason: "a")))
+        await second(.agent(.unavailable(reason: "b")))
+        await second(.agent(.running))
+        await second(.agent(.stopped))
+        await second(.agent(.running))
+
+        let agentEvents = { [eventStore = sandbox.eventStore] in
+            await MainActor.run {
+                eventStore.savedEvents
+                    .filter { $0.message.localizedCaseInsensitiveContains("agent") }
+                    .map { "\($0.level): \($0.detail ?? "")" }
+            }
+        }
+        let expected = [
+            "notice: agent-1", "warning: a", "warning: b", "notice: ",
+            "warning: ", "notice: ",
+        ]
+        await expect(eventually: { await agentEvents() == expected })
         await supervisor.disable()
     }
 
@@ -328,12 +377,12 @@ struct SessionSupervisorTests {
         )
         try await supervisor.connect(config: try sandbox.config)
         let handler = try #require(await provider.capturedHandler)
-        await handler(.agent(running: true))
+        await handler(.agent(.running))
 
         await handler(.connectionLost(.connectionRefused))
         try await waitUntilOnline(supervisor)
 
-        #expect(await supervisor.status == .online(agent: false))
+        #expect(await supervisor.status == .online(agent: .idle))
 
         await supervisor.disable()
     }
@@ -533,8 +582,8 @@ struct SessionSupervisorTests {
         await provider.release()
         try await connectTask.value
 
-        #expect(spy.statuses == [.connecting, .online(agent: false)])
-        #expect(await supervisor.status == .online(agent: false))
+        #expect(spy.statuses == [.connecting, .online(agent: .idle)])
+        #expect(await supervisor.status == .online(agent: .idle))
 
         await supervisor.disable()
     }
@@ -1049,7 +1098,7 @@ struct SessionSupervisorTests {
             return false
         }
         #expect(sawReconnectingWithError)
-        #expect(spy.statuses.last == .online(agent: false))
+        #expect(spy.statuses.last == .online(agent: .idle))
 
         await supervisor.disable()
     }
@@ -1108,7 +1157,7 @@ struct SessionSupervisorTests {
 
         try await Task.sleep(for: .milliseconds(20))
         #expect(await provider.callCount == 1)
-        #expect(spy.statuses == [.connecting, .online(agent: false)])
+        #expect(spy.statuses == [.connecting, .online(agent: .idle)])
 
         await supervisor.disable()
     }
@@ -1229,7 +1278,7 @@ struct SessionSupervisorTests {
         }
         #expect(sawReconnectingWithError)
 
-        #expect(spy.statuses.last == .online(agent: false))
+        #expect(spy.statuses.last == .online(agent: .idle))
 
         await supervisor.disable()
     }
@@ -1302,7 +1351,7 @@ struct SessionSupervisorTests {
         // settling offline, so consumers can render the teardown.
         #expect(
             spy.statuses == [
-                .connecting, .online(agent: false), .disconnecting(.paused),
+                .connecting, .online(agent: .idle), .disconnecting(.paused),
                 .offline(.paused),
             ]
         )
@@ -1327,7 +1376,7 @@ struct SessionSupervisorTests {
 
         #expect(
             spy.statuses == [
-                .connecting, .online(agent: false), .disconnecting(.disabled),
+                .connecting, .online(agent: .idle), .disconnecting(.disabled),
                 .offline(.disabled),
             ]
         )
@@ -1359,7 +1408,7 @@ struct SessionSupervisorTests {
 
         #expect(
             spy.statuses == [
-                .connecting, .online(agent: false), .disconnecting(.paused),
+                .connecting, .online(agent: .idle), .disconnecting(.paused),
                 .disconnecting(.disabled), .offline(.disabled),
             ]
         )

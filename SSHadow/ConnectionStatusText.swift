@@ -28,7 +28,7 @@ struct ConnectionStatusText: View {
             ReconnectingLabel(error: error, nextAttempt: nextAttempt)
                 .foregroundStyle(.secondary)
         case .online(let agent):
-            Text("Connected")
+            Text(agent == .unavailable ? "Connected, agent unavailable" : "Connected")
                 .foregroundStyle(.connected(agent: agent))
         }
     }

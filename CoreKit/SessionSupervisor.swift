@@ -54,9 +54,13 @@ package actor SessionSupervisor {
 
     private var _state: State = .offline(.disabled)
 
-    private var agentRunning = false {
+    /// Why the agent last failed, until it runs again. Outlives sessions, so
+    /// reconnecting doesn't log the same failure again.
+    private var agentFailure: String?
+
+    private var agentStatus = AgentStatus.idle {
         didSet {
-            guard case .online = state, agentRunning != oldValue else { return }
+            guard case .online = state, agentStatus != oldValue else { return }
             onStatusChange(status)
         }
     }
@@ -87,7 +91,7 @@ package actor SessionSupervisor {
         case .reconnecting(_, _, let error, let nextAttempt):
             .reconnecting(error, nextAttempt: nextAttempt)
         case .online:
-            .online(agent: agentRunning)
+            .online(agent: agentStatus)
         }
     }
 
@@ -150,14 +154,15 @@ package actor SessionSupervisor {
     }
 
     private func open(config: ConnectionConfig) async throws(ConnectionError) {
-        agentRunning = false
+        agentStatus = .idle
+        if !config.usesAgent { agentFailure = nil }
         let session = try await openSession(config) { [weak self] notice in
             guard let self else { return }
             switch notice {
             case .connectionLost(let error):
                 await self.fail(error: error)
-            case .agent(let running):
-                await self.setAgentRunning(running)
+            case .agent(let notice):
+                await self.handle(notice, from: config.name)
             }
         }
         await ext.resume()
@@ -277,8 +282,27 @@ package actor SessionSupervisor {
         reconnect(config: config)
     }
 
-    private func setAgentRunning(_ running: Bool) {
-        agentRunning = running
+    private func handle(_ notice: Session.AgentNotice, from name: String) {
+        switch notice {
+        case .installed(let path):
+            log.notice("Installed the agent on \(name)", detail: path)
+        case .running:
+            agentStatus = .running
+            if agentFailure != nil {
+                log.notice("Agent running again on \(name)")
+            }
+            agentFailure = nil
+        case .unavailable(let reason):
+            agentStatus = .unavailable
+            if reason != agentFailure {
+                log.warning("Agent unavailable on \(name)", detail: reason)
+            }
+            agentFailure = reason
+        case .stopped:
+            agentStatus = .unavailable
+            log.warning("Agent stopped unexpectedly on \(name)")
+            agentFailure = "Stopped unexpectedly"
+        }
     }
 
     private func unreachable(otherExtension: URL?) async {
