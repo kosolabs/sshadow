@@ -7,9 +7,12 @@ struct EventLogView: View {
 
     @State private var filter = EventFilter()
     @State private var search = ""
+    @State private var clearCount = 0
 
     var body: some View {
-        EventLogList(filter: $filter, search: search)
+        EventLogList(filter: $filter, search: search, clearCount: $clearCount)
+            // @Query can miss Events.clear()'s batch delete, so start a new one.
+            .id(clearCount)
             .navigationTitle("Event Log")
             .searchable(text: $search, prompt: "Search")
             .frame(minWidth: 480, minHeight: 320)
@@ -34,12 +37,14 @@ private struct EventLogList: View {
     @Query private var visibleEvents: [EventModel]
 
     @Binding private var filter: EventFilter
+    @Binding private var clearCount: Int
     private let search: String
     @State private var selection = Set<EventModel.ID>()
     @State private var total: Int?
 
-    init(filter: Binding<EventFilter>, search: String) {
+    init(filter: Binding<EventFilter>, search: String, clearCount: Binding<Int>) {
         _filter = filter
+        _clearCount = clearCount
         self.search = search
         _anyEvent = Query(Self.anyEvent)
         var shown = filter.wrappedValue.descriptor(matching: search)
@@ -160,8 +165,8 @@ private struct EventLogList: View {
             .disabled(visibleEvents.isEmpty)
 
             Button {
-                selection.removeAll()
                 events.clear()
+                clearCount += 1
             } label: {
                 Label("Clear", systemImage: "trash")
             }
