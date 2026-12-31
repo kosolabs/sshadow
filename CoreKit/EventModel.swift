@@ -27,10 +27,7 @@ public final class EventModel {
 }
 
 extension Event {
-    public init?(from model: EventModel) {
-        guard let level = Level(rawValue: model.level),
-            let category = Category(rawValue: model.category)
-        else { return nil }
+    public init(from model: EventModel) {
         var source: Source?
         if let name = model.sourceName, let url = model.sourceUrl {
             source = Source(name: name, url: url)
@@ -39,8 +36,8 @@ extension Event {
             id: model.id,
             timestamp: model.timestamp,
             source: source,
-            level: level,
-            category: category,
+            level: Level(rawValue: model.level) ?? .notice,
+            category: Category(rawValue: model.category) ?? .diagnostic,
             message: model.message,
             detail: model.detail
         )

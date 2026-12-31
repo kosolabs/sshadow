@@ -92,9 +92,7 @@ private struct EventLogList: View {
             } else {
                 List(selection: $selection) {
                     ForEach(visibleEvents) { model in
-                        if let event = Event(from: model) {
-                            EventLogRow(event: event)
-                        }
+                        EventLogRow(event: Event(from: model))
                     }
                 }
                 .contextMenu(forSelectionType: EventModel.ID.self) { ids in
@@ -206,7 +204,7 @@ private struct EventLogList: View {
         visibleEvents
             .reversed()
             .filter { ids.contains($0.id) }
-            .compactMap { Event(from: $0)?.logLine }
+            .map { Event(from: $0).logLine }
             .joined(separator: "\n")
     }
 }
