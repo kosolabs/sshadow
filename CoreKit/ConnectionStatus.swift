@@ -24,12 +24,19 @@ public enum OfflineReason: Equatable, Sendable {
     }
 }
 
+public enum AgentStatus: Equatable, Sendable {
+    /// Off, or still starting.
+    case idle
+    case running
+    case unavailable
+}
+
 public enum ConnectionStatus: Equatable, Sendable {
     case offline(OfflineReason)
     case disconnecting(OfflineReason)
     case connecting
     case reconnecting(ConnectionError?, nextAttempt: Date?)
-    case online(agent: Bool)
+    case online(agent: AgentStatus)
 
     public var isOnline: Bool {
         if case .online = self { true } else { false }

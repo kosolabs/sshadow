@@ -1153,6 +1153,28 @@
         }
       }
     },
+    "Connected, agent unavailable" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectada, agente no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Connectée, agent indisponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続済み、エージェント利用不可"
+          }
+        }
+      }
+    },
     "Connecting…" : {
       "localizations" : {
         "es" : {
