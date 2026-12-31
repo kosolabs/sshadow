@@ -18,7 +18,7 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "この項目はサーバから削除され、移動先にのみ残ります。"
           }
         }
@@ -41,7 +41,7 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "移動"
           }
         }
@@ -64,7 +64,7 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@個の項目をサーバから移動しますか？"
           }
         }
@@ -87,7 +87,7 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "「%@」をサーバから移動しますか？"
           }
         }
@@ -110,7 +110,7 @@
         },
         "ja" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "これらの項目はサーバから削除され、移動先にのみ残ります。"
           }
         }
