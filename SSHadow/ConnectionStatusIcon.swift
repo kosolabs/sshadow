@@ -47,7 +47,7 @@ struct ConnectionStatusIcon: View {
 }
 
 extension ShapeStyle where Self == Color {
-    static func connected(agent: Bool) -> Color {
-        agent ? .blue : .green
+    static func connected(agent: AgentStatus) -> Color {
+        agent == .running ? .blue : .green
     }
 }

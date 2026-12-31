@@ -42,10 +42,21 @@ package struct Heartbeat: Sendable {
 /// The SSHadow agent, running on the server over an SSH exec channel next to
 /// the SFTP channel.
 package final class Agent: Sendable {
-    package enum Unavailable: Error, Equatable {
+    package enum Unavailable: LocalizedError, Equatable {
         case unsupportedPlatform(String)
         case installFailed(String)
         case launchFailed(String)
+
+        package var errorDescription: String? {
+            switch self {
+            case .unsupportedPlatform(let platform):
+                "There's no agent for this server: \(platform)"
+            case .installFailed(let failure):
+                "Couldn't install the agent: \(failure)"
+            case .launchFailed(let failure):
+                "Couldn't start the agent: \(failure)"
+            }
+        }
     }
 
     /// What the agent reports on its own, as it watches folders.
@@ -124,7 +135,8 @@ extension Agent {
         ssh: SSHClient,
         root: String,
         install: AgentInstall,
-        heartbeat: Heartbeat
+        heartbeat: Heartbeat,
+        onInstall: @Sendable (_ path: String) async -> Void
     ) async throws -> Agent {
         let platform = try await run("uname -sm", on: ssh).text
         let bundled = install.bundled.appending(
@@ -137,6 +149,7 @@ extension Agent {
         let path = "\(install.serverDirectory)/agent-\(contentHash(gzipped))"
         if try await !isInstalled(at: path, ssh: ssh) {
             try await installAgent(gzipped, at: path, ssh: ssh)
+            await onInstall(path)
         }
         return try await launch(path, root: root, heartbeat: heartbeat, ssh: ssh)
     }
