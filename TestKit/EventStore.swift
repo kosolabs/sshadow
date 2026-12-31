@@ -16,6 +16,6 @@ extension ModelContainer {
             sortBy: [SortDescriptor(\.timestamp)]
         )
         let models = (try? mainContext.fetch(oldestFirst)) ?? []
-        return models.compactMap { Event(from: $0) }
+        return models.map { Event(from: $0) }
     }
 }
